@@ -23,21 +23,23 @@
         <a class="card-media-link" [routerLink]="['/tour', tour.id]">
           <div class="popular-media">
             <img [src]="tour.imageUrl" [alt]="i18n.localize(tour.imageAlt)" loading="lazy" />
-            <span class="hero-mark">{{ tour.heroLabel }}</span>
+            <span class="hero-mark">{{ i18n.localize(tour.heroLabel) }}</span>
           </div>
         </a>
         <h2>{{ i18n.localize(tour.name) }}</h2>
         <p class="section-text">{{ i18n.localize(tour.summary) }}</p>
-        <p class="credit-line">
-          {{ i18n.t('shared.photo') }}:
-          <a [href]="tour.photoAttribution.sourceUrl" target="_blank" rel="noreferrer">
-            {{ tour.photoAttribution.author }}
-          </a>
-          ·
-          <a [href]="tour.photoAttribution.licenseUrl" target="_blank" rel="noreferrer">
-            {{ tour.photoAttribution.licenseLabel }}
-          </a>
-        </p>
+        @if (tour.photoAttribution.author) {
+          <p class="credit-line">
+            {{ i18n.t('shared.photo') }}:
+            <a [href]="tour.photoAttribution.sourceUrl" target="_blank" rel="noreferrer">
+              {{ tour.photoAttribution.author }}
+            </a>
+            ·
+            <a [href]="tour.photoAttribution.licenseUrl" target="_blank" rel="noreferrer">
+              {{ tour.photoAttribution.licenseLabel }}
+            </a>
+          </p>
+        }
         <div class="meta">
           <span>{{ i18n.localize(tour.region) }}</span>
           <span>★ {{ tour.rating }}</span>

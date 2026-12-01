@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 
 from .assistant import answer_travel_question
 from .models import Destination, Tour
+from .tour_content import DEMO_TOUR_TRANSLATIONS_V1
 
 
 class TravelAssistantAPITests(TestCase):
@@ -61,3 +62,78 @@ class TravelAssistantAPITests(TestCase):
         self.assertEqual(request["model"], "gemini-3.5-flash-lite")
         self.assertEqual([item.role for item in request["contents"]], ["model", "user"])
         self.assertEqual([item.parts[0].text for item in request["contents"]], ["Hello", "Weekend trip?"])
+
+
+class TourLocalizationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = get_user_model().objects.create_user(username="tour-manager", is_staff=True)
+        cls.destination = Destination.objects.create(name="Charyn Canyon", country="Kazakhstan")
+        cls.tour = Tour.objects.create(
+            owner=cls.owner,
+            destination=cls.destination,
+            slug="charyn-canyon-classic",
+            title="Charyn Canyon Classic",
+            summary="Weekend route through the canyon.",
+            duration_text="2 days / 1 night",
+            departure_city="Almaty",
+            price="42000.00",
+            translations=DEMO_TOUR_TRANSLATIONS_V1["charyn-canyon-classic"],
+        )
+
+    def test_catalog_translates_tour_content_in_all_three_languages(self):
+        response = APIClient().get("/api/tours")
+
+        self.assertEqual(response.status_code, 200)
+        tour = response.data[0]
+        for field in ("name", "summary", "duration", "departure", "heroLabel"):
+            self.assertEqual(set(tour[field]), {"ru", "kz", "en"})
+            self.assertNotEqual(tour[field]["ru"], tour[field]["en"])
+            self.assertNotEqual(tour[field]["kz"], tour[field]["en"])
+        self.assertEqual(tour["includes"], [])
+
+    def test_search_finds_kazakh_tour_name(self):
+        response = APIClient().get("/api/tours", {"search": "Шарын"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([tour["slug"] for tour in response.data], [self.tour.slug])
+
+    def test_published_tour_requires_all_translations(self):
+        client = APIClient()
+        client.force_authenticate(user=self.owner)
+        payload = {
+            "destination": self.destination.id,
+            "slug": "another-tour",
+            "title": "Another tour",
+            "summary": "Another description",
+            "region_key": "almaty",
+            "season_key": "mid",
+            "duration_text": "1 day",
+            "departure_city": "Almaty",
+            "price": "10000.00",
+            "rating": 4.5,
+            "hero_label": "Short route",
+            "is_published": True,
+        }
+
+        missing = client.post("/api/tours", payload, format="json")
+        self.assertEqual(missing.status_code, 400)
+        self.assertEqual(str(missing.data["messageKey"][0]), "errors.invalidTranslations")
+
+        payload["translations"] = DEMO_TOUR_TRANSLATIONS_V1["charyn-canyon-classic"]
+        created = client.post("/api/tours", payload, format="json")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["name"]["kz"], "Шарынға классикалық тур")
+
+    @override_settings(GEMINI_API_KEY="test-key", GEMINI_MODEL="gemini-3.5-flash-lite")
+    @patch("api.assistant.genai.Client")
+    def test_assistant_receives_catalog_in_selected_language(self, gemini_client):
+        client = gemini_client.return_value.__enter__.return_value
+        client.models.generate_content.return_value.text = "Жақсы сапар!"
+
+        reply = answer_travel_question("Шарынға барғым келеді", [], "kz")
+
+        self.assertEqual(reply, "Жақсы сапар!")
+        instructions = client.models.generate_content.call_args.kwargs["config"].system_instruction
+        self.assertIn("Шарынға классикалық тур", instructions)
+        self.assertNotIn("Charyn Canyon Classic", instructions)

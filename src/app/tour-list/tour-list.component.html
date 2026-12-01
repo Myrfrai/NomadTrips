@@ -69,7 +69,7 @@
           <a class="card-media-link" [routerLink]="['/tour', tour.id]">
             <div class="card-media">
               <img [src]="tour.imageUrl" [alt]="i18n.localize(tour.imageAlt)" loading="lazy" />
-              <div class="card-banner">{{ tour.heroLabel }}</div>
+              <div class="card-banner">{{ i18n.localize(tour.heroLabel) }}</div>
             </div>
           </a>
           <div class="card-body">
@@ -83,16 +83,18 @@
 
             <p class="section-text">{{ i18n.localize(tour.summary) }}</p>
 
-            <p class="credit-line">
-              {{ i18n.t('shared.photo') }}:
-              <a [href]="tour.photoAttribution.sourceUrl" target="_blank" rel="noreferrer">
-                {{ tour.photoAttribution.author }}
-              </a>
-              ·
-              <a [href]="tour.photoAttribution.licenseUrl" target="_blank" rel="noreferrer">
-                {{ tour.photoAttribution.licenseLabel }}
-              </a>
-            </p>
+            @if (tour.photoAttribution.author) {
+              <p class="credit-line">
+                {{ i18n.t('shared.photo') }}:
+                <a [href]="tour.photoAttribution.sourceUrl" target="_blank" rel="noreferrer">
+                  {{ tour.photoAttribution.author }}
+                </a>
+                ·
+                <a [href]="tour.photoAttribution.licenseUrl" target="_blank" rel="noreferrer">
+                  {{ tour.photoAttribution.licenseLabel }}
+                </a>
+              </p>
+            }
 
             <div class="meta-grid">
               <span>{{ i18n.t('home.duration') }}: {{ i18n.localize(tour.duration) }}</span>
@@ -100,7 +102,7 @@
             </div>
 
             <div class="card-footer">
-              <strong>{{ i18n.t('home.from') }} {{ tour.price | number }} ₸</strong>
+              <strong>{{ i18n.t('home.from') }} {{ i18n.formatNumber(tour.price) }} ₸</strong>
               <a class="details-link" [routerLink]="['/tour', tour.id]">{{ i18n.t('home.details') }}</a>
             </div>
           </div>

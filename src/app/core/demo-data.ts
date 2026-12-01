@@ -59,7 +59,7 @@ export const DEMO_TOURS: Tour[] = [
     price: 42000,
     rating: 4.9,
     popular: true,
-    heroLabel: 'Canyon Escape',
+    heroLabel: localized('Чарынский каньон', 'Шарын шатқалы', 'Canyon Escape'),
     imageUrl: '/images/tours/charyn-canyon.jpg',
     imageAlt: localized(
       'Чарынский каньон на закате',
@@ -101,7 +101,7 @@ export const DEMO_TOURS: Tour[] = [
     price: 28000,
     rating: 4.7,
     popular: true,
-    heroLabel: 'Lake Weekend',
+    heroLabel: localized('Озёра Бурабая', 'Бурабай көлдері', 'Lake Weekend'),
     imageUrl: '/images/tours/burabay-lake.jpg',
     imageAlt: localized('Озеро Бурабай', 'Бурабай көлі', 'Burabay Lake'),
     photoAttribution: photo(
@@ -139,7 +139,7 @@ export const DEMO_TOURS: Tour[] = [
     price: 51000,
     rating: 4.8,
     popular: false,
-    heroLabel: 'Heritage Route',
+    heroLabel: localized('Туркестан', 'Түркістан', 'Heritage Route'),
     imageUrl: '/images/tours/turkestan-yasawi.jpg',
     imageAlt: localized(
       'Мавзолей Ходжи Ахмеда Яссауи',
@@ -181,7 +181,7 @@ export const DEMO_TOURS: Tour[] = [
     price: 88000,
     rating: 5,
     popular: true,
-    heroLabel: 'Desert Drive',
+    heroLabel: localized('Бозжыра', 'Бозжыра', 'Desert Drive'),
     imageUrl: '/images/tours/bozzhyra-valley.jpg',
     imageAlt: localized('Бозжыра в Мангистау', 'Маңғыстаудағы Бозжыра', 'Bozzhyra Valley in Mangystau'),
     photoAttribution: photo(
@@ -219,7 +219,7 @@ export const DEMO_TOURS: Tour[] = [
     price: 64000,
     rating: 4.9,
     popular: true,
-    heroLabel: 'Alpine Lakes',
+    heroLabel: localized('Горные озёра', 'Тау көлдері', 'Alpine Lakes'),
     imageUrl: '/images/tours/kolsai-lakes.jpg',
     imageAlt: localized('Кольсайские озёра', 'Көлсай көлдері', 'Kolsai Lakes'),
     photoAttribution: photo(
@@ -231,7 +231,7 @@ export const DEMO_TOURS: Tour[] = [
     highlights: [
       localized('Вид на Кольсайские озёра', 'Көлсай көлдеріне көрініс', 'Kolsai lake viewpoints'),
       localized('Прогулка к озеру Каинды', 'Қайыңды көліне серуен', 'Walk toward Kaindy Lake'),
-      localized('Утро в горевом гостевом доме', 'Таудағы қонақүйдегі таң', 'Mountain guesthouse morning')
+      localized('Утро в горном гостевом доме', 'Таудағы қонақүйдегі таң', 'Mountain guesthouse morning')
     ],
     includes: [
       localized('Трансфер и дорога по нацпарку', 'Трансфер және ұлттық парк жолы', 'Transfers and park transport'),
@@ -257,7 +257,7 @@ export const DEMO_TOURS: Tour[] = [
     price: 58000,
     rating: 4.8,
     popular: false,
-    heroLabel: 'Painted Desert',
+    heroLabel: localized('Цветная пустыня', 'Түрлі түсті шөл', 'Painted Desert'),
     imageUrl: '/images/tours/altyn-emel-aktau.jpg',
     imageAlt: localized('Горы Актау в Алтын-Эмеле', 'Алтын-Емелдегі Ақтау таулары', 'Aktau Mountains in Altyn-Emel'),
     photoAttribution: photo(

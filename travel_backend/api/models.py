@@ -30,6 +30,7 @@ class Tour(models.Model):
 	slug = models.SlugField(max_length=180, unique=True)
 	title = models.CharField(max_length=180)
 	summary = models.TextField(blank=True)
+	translations = models.JSONField(default=dict, blank=True)
 	region_key = models.CharField(max_length=60, default="almaty")
 	season_key = models.CharField(max_length=60, default="all")
 	duration_text = models.CharField(max_length=120, default="1 day")

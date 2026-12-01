@@ -10,6 +10,8 @@ import {
   AdminUserOverview,
   Booking,
   Destination,
+  LocalizedText,
+  TourTranslations,
   TourWritePayload
 } from '../core/api.models';
 import { I18nService } from '../i18n.service';
@@ -21,19 +23,24 @@ interface TourFormModel {
   destination_name: string;
   destination_description: string;
   slug: string;
-  title: string;
-  summary: string;
+  translations: TourTranslations;
   region_key: string;
   season_key: string;
-  duration_text: string;
-  departure_city: string;
   price: number;
   rating: number;
   popular: boolean;
-  hero_label: string;
   image_url: string;
   is_published: boolean;
 }
+
+const emptyText = (): LocalizedText => ({ ru: '', kz: '', en: '' });
+const emptyTranslations = (): TourTranslations => ({
+  title: emptyText(),
+  summary: emptyText(),
+  duration: emptyText(),
+  departure: emptyText(),
+  heroLabel: emptyText()
+});
 
 const createTourForm = (): TourFormModel => ({
   id: null,
@@ -41,16 +48,12 @@ const createTourForm = (): TourFormModel => ({
   destination_name: '',
   destination_description: '',
   slug: '',
-  title: '',
-  summary: '',
+  translations: emptyTranslations(),
   region_key: '',
   season_key: '',
-  duration_text: '',
-  departure_city: '',
   price: 0,
   rating: 4.8,
   popular: false,
-  hero_label: '',
   image_url: '',
   is_published: true
 });
@@ -82,15 +85,16 @@ export class ProfileComponent implements OnInit {
   readonly success = signal('');
   readonly activeBookingId = signal<number | null>(null);
   readonly isAdmin = computed(() => this.auth.user()?.role === 'manager');
+  readonly editorLanguages = [
+    { code: 'ru', label: 'Русский' },
+    { code: 'kz', label: 'Қазақша' },
+    { code: 'en', label: 'English' }
+  ] as const;
 
   tourForm = createTourForm();
 
   ngOnInit(): void {
     this.refreshDashboard();
-  }
-
-  private t(key: string): string {
-    return this.i18n.t(key);
   }
 
   refreshDashboard(): void {
@@ -148,7 +152,7 @@ export class ProfileComponent implements OnInit {
         this.bookings.update((bookings) =>
           bookings.map((booking) => (booking.id === bookingId ? updatedBooking : booking))
         );
-        this.success.set(this.i18n.t('profile.cancelSuccess'));
+        this.success.set('profile.cancelSuccess');
         this.activeBookingId.set(null);
       },
       error: (error) => {
@@ -170,7 +174,7 @@ export class ProfileComponent implements OnInit {
 
     if (!this.tourForm.destination) {
       if (!this.tourForm.destination_name.trim()) {
-        this.errorText.set(this.t('admin.destinationRequired'));
+        this.errorKey.set('admin.destinationRequired');
         return;
       }
     }
@@ -180,21 +184,36 @@ export class ProfileComponent implements OnInit {
     this.errorText.set('');
     this.success.set('');
 
+    const translations = this.tourForm.translations;
+    const trimText = (value: LocalizedText): LocalizedText => ({
+      ru: value.ru.trim(),
+      kz: value.kz.trim(),
+      en: value.en.trim()
+    });
+    const normalizedTranslations: TourTranslations = {
+      title: trimText(translations.title),
+      summary: trimText(translations.summary),
+      duration: trimText(translations.duration),
+      departure: trimText(translations.departure),
+      heroLabel: trimText(translations.heroLabel)
+    };
+
     const payload: TourWritePayload = {
       destination: this.tourForm.destination,
       destination_name: this.tourForm.destination_name.trim(),
       destination_description: this.tourForm.destination_description.trim(),
       slug: this.tourForm.slug.trim(),
-      title: this.tourForm.title.trim(),
-      summary: this.tourForm.summary.trim(),
+      title: normalizedTranslations.title.en,
+      summary: normalizedTranslations.summary.en,
+      translations: normalizedTranslations,
       region_key: this.tourForm.region_key.trim(),
       season_key: this.tourForm.season_key.trim(),
-      duration_text: this.tourForm.duration_text.trim(),
-      departure_city: this.tourForm.departure_city.trim(),
+      duration_text: normalizedTranslations.duration.en,
+      departure_city: normalizedTranslations.departure.en,
       price: Number(this.tourForm.price),
       rating: Number(this.tourForm.rating),
       popular: this.tourForm.popular,
-      hero_label: this.tourForm.hero_label.trim(),
+      hero_label: normalizedTranslations.heroLabel.en,
       image_url: this.tourForm.image_url.trim(),
       is_published: this.tourForm.is_published
     };
@@ -205,7 +224,7 @@ export class ProfileComponent implements OnInit {
 
     request.subscribe({
       next: () => {
-        this.success.set(this.tourForm.id ? this.t('admin.tourUpdated') : this.t('admin.tourCreated'));
+        this.success.set(this.tourForm.id ? 'admin.tourUpdated' : 'admin.tourCreated');
         this.resetTourForm();
         this.refreshDashboard();
         this.savingTour.set(false);
@@ -229,16 +248,18 @@ export class ProfileComponent implements OnInit {
       destination_name: tour.destination.name,
       destination_description: '',
       slug: tour.slug,
-      title: tour.title,
-      summary: tour.summary,
+      translations: {
+        title: { ...tour.translations.title },
+        summary: { ...tour.translations.summary },
+        duration: { ...tour.translations.duration },
+        departure: { ...tour.translations.departure },
+        heroLabel: { ...tour.translations.heroLabel }
+      },
       region_key: tour.regionKey,
       season_key: tour.seasonKey,
-      duration_text: tour.durationText,
-      departure_city: tour.departureCity,
       price: tour.price,
       rating: tour.rating,
       popular: tour.popular,
-      hero_label: tour.heroLabel,
       image_url: tour.imageUrl,
       is_published: tour.isPublished
     };
@@ -259,7 +280,7 @@ export class ProfileComponent implements OnInit {
 
     this.toursService.deleteTour(tourId).subscribe({
       next: () => {
-        this.success.set(this.t('admin.tourDeleted'));
+        this.success.set('admin.tourDeleted');
         if (this.tourForm.id === tourId) {
           this.resetTourForm();
         }

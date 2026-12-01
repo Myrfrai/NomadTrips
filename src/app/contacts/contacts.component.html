@@ -12,7 +12,7 @@
 
   <form class="contacts-form section-card field-grid" (ngSubmit)="submitContactRequest()">
     @if (success()) {
-      <p class="status-message">{{ success() }}</p>
+      <p class="status-message">{{ i18n.t('contacts.success') }}</p>
     }
 
     @if (error()) {

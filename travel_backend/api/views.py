@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Booking, ContactRequest, Destination, Tour
 from .assistant import answer_travel_question
+from .tour_content import TRANSLATED_TOUR_FIELDS, translated_field
 from .serializers import (
     AdminTourOverviewSerializer,
     AdminUserOverviewSerializer,
@@ -31,7 +32,8 @@ from .serializers import (
 @permission_classes([AllowAny])
 def login_view(request):
     serializer = LoginSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
+    if not serializer.is_valid():
+        return Response({"messageKey": "errors.invalidCredentials"}, status=status.HTTP_400_BAD_REQUEST)
     user = serializer.validated_data["user"]
 
     refresh = RefreshToken.for_user(user)
@@ -49,7 +51,8 @@ def login_view(request):
 @permission_classes([AllowAny])
 def register_view(request):
     serializer = RegisterSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
+    if not serializer.is_valid():
+        return Response({"messageKey": "errors.registrationInvalid"}, status=status.HTTP_400_BAD_REQUEST)
     user = serializer.save()
 
     refresh = RefreshToken.for_user(user)
@@ -115,6 +118,10 @@ class TourListCreateAPIView(APIView):
                     | Q(departure_city__icontains=term)
                     | Q(region_key__icontains=term)
                     | Q(hero_label__icontains=term)
+                    | Q(translations__title__ru__icontains=term)
+                    | Q(translations__title__kz__icontains=term)
+                    | Q(translations__summary__ru__icontains=term)
+                    | Q(translations__summary__kz__icontains=term)
                 )
         if region:
             tours = tours.filter(region_key=region)
@@ -346,6 +353,20 @@ class AdminToursOverviewAPIView(APIView):
                 "destinationId": tour.destination.id,
                 "bookingsCount": tour.bookings.count(),
                 "summary": tour.summary,
+                "translations": {
+                    field: translated_field(
+                        tour,
+                        field,
+                        {
+                            "title": tour.title,
+                            "summary": tour.summary,
+                            "duration": tour.duration_text,
+                            "departure": tour.departure_city,
+                            "heroLabel": tour.hero_label,
+                        }[field],
+                    )
+                    for field in TRANSLATED_TOUR_FIELDS
+                },
                 "price": float(tour.price),
                 "regionKey": tour.region_key,
                 "seasonKey": tour.season_key,

@@ -1,6 +1,6 @@
 <section class="login-layout">
   <form class="login-card section-card field-grid" (ngSubmit)="submit()">
-    <div class="mode-switch" role="tablist" aria-label="Authentication mode">
+    <div class="mode-switch" role="tablist" [attr.aria-label]="i18n.t('login.mode')">
       <button
         type="button"
         class="mode-btn"
@@ -19,7 +19,7 @@
       </button>
     </div>
 
-    <h1 class="section-title">{{ i18n.t('login.title') }}</h1>
+    <h1 class="section-title">{{ i18n.t(mode() === 'login' ? 'login.title' : 'login.register') }}</h1>
     <p class="section-text">
       {{ mode() === 'login' ? i18n.t('login.subtitle') : i18n.t('login.registerSubtitle') }}
     </p>
@@ -55,7 +55,7 @@
     <button class="primary-btn" type="submit" [disabled]="loading()">
       {{
         loading()
-          ? i18n.t('booking.loading')
+          ? i18n.t(mode() === 'login' ? 'login.loading' : 'login.registerLoading')
           : mode() === 'login'
             ? i18n.t('login.submit')
             : i18n.t('login.register')
