@@ -661,7 +661,10 @@ export class I18nService {
     return active[key] ?? activeAdmin[key] ?? translations.ru[key] ?? adminTranslations.ru[key] ?? key;
   }
 
-  localize(value: LocalizedText): string {
+  localize(value: LocalizedText | string): string {
+    if (typeof value === 'string') {
+      return value;
+    }
     return value[this.currentLanguage()] ?? value.ru ?? value.en;
   }
 

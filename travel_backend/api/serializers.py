@@ -11,6 +11,64 @@ def localize(value: str):
     return {"ru": value, "kz": value, "en": value}
 
 
+# The tour table currently stores one source-language value per field. Keep
+# translations for the bundled tours here so the API can return the localized
+# shape expected by the Angular client without changing the database schema.
+TOUR_TRANSLATIONS = {
+    "bozzhyra-expedition": {
+        "title": ("Экспедиция в Бозжыру", "Бозжыраға экспедиция", "Bozzhyra Expedition"),
+        "summary": (
+            "Джип-маршрут по Мангистау со скальными панорамами и ночёвкой в лагере.",
+            "Жартас панорамалары мен түнгі лагері бар Маңғыстау джип-маршруты.",
+            "Jeep route across Mangystau with cliff panoramas and an overnight camp.",
+        ),
+        "duration": ("3 дня / 2 ночи", "3 күн / 2 түн", "3 days / 2 nights"),
+        "departure": ("Актау", "Ақтау", "Aktau"),
+        "hero": ("Пустынный маршрут", "Шөл бағыты", "Desert Drive"),
+    },
+    "burabay-lakes-weekend": {
+        "title": ("Выходные на озёрах Бурабая", "Бурабай көлдеріндегі демалыс", "Burabay Lakes Weekend"),
+        "summary": (
+            "Спокойная однодневная поездка из Астаны: прогулки по лесу и виды на озёра.",
+            "Астанадан бір күндік жайлы сапар: орман ішінде серуен және көл көріністері.",
+            "A relaxed day trip from Astana with forest walks and lake views.",
+        ),
+        "duration": ("1 день", "1 күн", "1 day"),
+        "departure": ("Астана", "Астана", "Astana"),
+        "hero": ("Выходные у озера", "Көлдегі демалыс", "Lake Weekend"),
+    },
+    "charyn-canyon-classic": {
+        "title": ("Классический Чарынский каньон", "Шарын шатқалының классикалық бағыты", "Charyn Canyon Classic"),
+        "summary": (
+            "Маршрут выходного дня по Долине замков и смотровым площадкам каньона рядом с Алматы.",
+            "Алматы маңындағы қамалдар аңғары мен шатқалдың шолу алаңдарын қамтитын демалыс күнгі сапар.",
+            "Weekend route through the Valley of Castles and canyon viewpoints near Almaty.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Алматы", "Алматы", "Almaty"),
+        "hero": ("Каньон приключений", "Шатқалға саяхат", "Canyon Escape"),
+    },
+    "turkestan-heritage-route": {
+        "title": ("Исторический маршрут по Туркестану", "Түркістанның тарихи бағыты", "Turkestan Heritage Route"),
+        "summary": (
+            "Культурный маршрут вокруг мавзолея Яссауи и старого города.",
+            "Ясауи кесенесі мен ескі қаланы қамтитын мәдени бағыт.",
+            "Cultural itinerary around the Yasawi mausoleum and the old city.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Шымкент", "Шымкент", "Shymkent"),
+        "hero": ("Маршрут наследия", "Мұра бағыты", "Heritage Route"),
+    },
+}
+
+
+def localized_tour_value(tour, field: str, fallback: str):
+    translations = TOUR_TRANSLATIONS.get(tour.slug, {}).get(field)
+    if translations is None:
+        return localize(fallback)
+    return dict(zip(("ru", "kz", "en"), translations))
+
+
 REGION_NAMES = {
     "almaty": {"ru": "Алматинская область", "kz": "Алматы облысы", "en": "Almaty region"},
     "akmola": {"ru": "Акмолинская область", "kz": "Ақмола облысы", "en": "Akmola region"},
@@ -145,7 +203,7 @@ class TourSerializer(serializers.ModelSerializer):
             "price": float(data["price"]),
             "rating": data["rating"],
             "popular": data["popular"],
-            "heroLabel": data["hero_label"],
+            "heroLabel": self.get_heroLabel(instance),
             "imageUrl": data["image_url"],
             "imageAlt": data["imageAlt"],
             "photoAttribution": data["photoAttribution"],
@@ -154,10 +212,10 @@ class TourSerializer(serializers.ModelSerializer):
         }
 
     def get_name(self, obj):
-        return localize(obj.title)
+        return localized_tour_value(obj, "title", obj.title)
 
     def get_summaryLocalized(self, obj):
-        return localize(obj.summary or obj.title)
+        return localized_tour_value(obj, "summary", obj.summary or obj.title)
 
     def get_region(self, obj):
         return REGION_NAMES.get(obj.region_key, localize(obj.destination.name))
@@ -166,13 +224,16 @@ class TourSerializer(serializers.ModelSerializer):
         return SEASON_NAMES.get(obj.season_key, localize(obj.season_key))
 
     def get_duration(self, obj):
-        return localize(obj.duration_text)
+        return localized_tour_value(obj, "duration", obj.duration_text)
 
     def get_departure(self, obj):
-        return localize(obj.departure_city)
+        return localized_tour_value(obj, "departure", obj.departure_city)
 
     def get_imageAlt(self, obj):
-        return localize(obj.title)
+        return self.get_name(obj)
+
+    def get_heroLabel(self, obj):
+        return localized_tour_value(obj, "hero", obj.hero_label)
 
     def get_photoAttribution(self, obj):
         return {
@@ -184,10 +245,13 @@ class TourSerializer(serializers.ModelSerializer):
         }
 
     def get_highlights(self, obj):
-        return [localize(obj.summary or obj.title)]
+        return [self.get_summaryLocalized(obj)]
 
     def get_includes(self, obj):
-        return [localize("Transfer"), localize("Guide service")]
+        return [
+            {"ru": "Трансфер", "kz": "Трансфер", "en": "Transfer"},
+            {"ru": "Услуги гида", "kz": "Гид қызметі", "en": "Guide service"},
+        ]
 
 
 class TourWriteSerializer(serializers.ModelSerializer):
@@ -301,7 +365,7 @@ class BookingSerializer(serializers.ModelSerializer):
         ]
 
     def get_tourName(self, obj):
-        return localize(obj.tour.title)
+        return localized_tour_value(obj.tour, "title", obj.tour.title)
 
 
 class BookingCreateSerializer(serializers.Serializer):

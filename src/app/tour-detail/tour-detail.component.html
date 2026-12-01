@@ -11,7 +11,7 @@
     <article class="tour-overview section-card">
       <div class="hero-media">
         <img [src]="activeTour.imageUrl" [alt]="i18n.localize(activeTour.imageAlt)" />
-        <div class="hero-banner">{{ activeTour.heroLabel }}</div>
+        <div class="hero-banner">{{ i18n.localize(activeTour.heroLabel) }}</div>
       </div>
       <div class="overview-body">
         <div class="credit-row">

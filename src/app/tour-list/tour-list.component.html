@@ -69,7 +69,7 @@
           <a class="card-media-link" [routerLink]="['/tour', tour.id]">
             <div class="card-media">
               <img [src]="tour.imageUrl" [alt]="i18n.localize(tour.imageAlt)" loading="lazy" />
-              <div class="card-banner">{{ tour.heroLabel }}</div>
+              <div class="card-banner">{{ i18n.localize(tour.heroLabel) }}</div>
             </div>
           </a>
           <div class="card-body">
