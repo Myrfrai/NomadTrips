@@ -20,8 +20,17 @@
 .wide-field { grid-column: 1 / -1; }
 .admin-form .checkbox-field { display: flex; align-items: center; gap: 10px; }
 .admin-form .checkbox-field input { width: auto; min-height: auto; }
+.translation-editor { display: grid; gap: 14px; padding-top: 10px; border-top: 1px solid var(--color-line); }
+.translation-editor h3 { margin: 0 0 5px; color: var(--color-ink); }
+.translation-editor p { margin: 0; }
+.translation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.translation-group { display: grid; align-content: start; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--color-line); border-radius: 14px; }
+.translation-group legend { padding: 0 6px; color: var(--color-primary); font-weight: 700; }
+.translation-group label { min-width: 0; }
+.translation-group input, .translation-group textarea { width: 100%; }
 .user-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .user-card { display: grid; gap: 7px; padding: 15px; border-radius: 12px; background: var(--color-surface-muted); color: var(--color-ink); overflow-wrap: anywhere; }
 .compact-card { background: #fbfcf8; }
 .danger-btn { border-color: #e5c7c0; color: #9c4237; }
+@media (max-width: 1100px) { .translation-grid { grid-template-columns: 1fr; } }
 @media (max-width: 620px) { .admin-form { grid-template-columns: 1fr; } .wide-field { grid-column: 1; } }

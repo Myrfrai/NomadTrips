@@ -11,26 +11,28 @@
     <article class="tour-overview section-card">
       <div class="hero-media">
         <img [src]="activeTour.imageUrl" [alt]="i18n.localize(activeTour.imageAlt)" />
-        <div class="hero-banner">{{ activeTour.heroLabel }}</div>
+        <div class="hero-banner">{{ i18n.localize(activeTour.heroLabel) }}</div>
       </div>
       <div class="overview-body">
-        <div class="credit-row">
-          <span>{{ i18n.t('shared.photo') }}:</span>
-          <a [href]="activeTour.photoAttribution.sourceUrl" target="_blank" rel="noreferrer">
-            {{ activeTour.photoAttribution.author }} / {{ activeTour.photoAttribution.sourceLabel }}
-          </a>
-          <span>·</span>
-          <a [href]="activeTour.photoAttribution.licenseUrl" target="_blank" rel="noreferrer">
-            {{ activeTour.photoAttribution.licenseLabel }}
-          </a>
-        </div>
+        @if (activeTour.photoAttribution.author) {
+          <div class="credit-row">
+            <span>{{ i18n.t('shared.photo') }}:</span>
+            <a [href]="activeTour.photoAttribution.sourceUrl" target="_blank" rel="noreferrer">
+              {{ activeTour.photoAttribution.author }} / {{ activeTour.photoAttribution.sourceLabel }}
+            </a>
+            <span>·</span>
+            <a [href]="activeTour.photoAttribution.licenseUrl" target="_blank" rel="noreferrer">
+              {{ activeTour.photoAttribution.licenseLabel }}
+            </a>
+          </div>
+        }
 
         <div class="heading-row">
           <div>
             <h1 class="section-title">{{ i18n.localize(activeTour.name) }}</h1>
             <p class="section-text">{{ i18n.localize(activeTour.summary) }}</p>
           </div>
-          <strong class="price-chip">{{ activeTour.price | number }} ₸</strong>
+          <strong class="price-chip">{{ i18n.formatNumber(activeTour.price) }} ₸</strong>
         </div>
 
         <div class="facts-grid">
@@ -61,14 +63,16 @@
           </ul>
         </section>
 
-        <section class="info-block">
-          <h2>{{ i18n.t('detail.includes') }}</h2>
-          <ul>
-            @for (item of activeTour.includes; track item.en) {
-              <li>{{ i18n.localize(item) }}</li>
-            }
-          </ul>
-        </section>
+        @if (activeTour.includes.length) {
+          <section class="info-block">
+            <h2>{{ i18n.t('detail.includes') }}</h2>
+            <ul>
+              @for (item of activeTour.includes; track item.en) {
+                <li>{{ i18n.localize(item) }}</li>
+              }
+            </ul>
+          </section>
+        }
       </div>
     </article>
 

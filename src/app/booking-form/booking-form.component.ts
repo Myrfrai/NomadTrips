@@ -29,7 +29,8 @@ export class BookingFormComponent {
   readonly error = computed(() =>
     this.errorKey() ? this.i18n.t(this.errorKey()) : this.errorText()
   );
-  readonly success = signal('');
+  readonly success = signal(false);
+  readonly successMessage = computed(() => `${this.i18n.t('booking.success')} ${this.tourName()}.`);
   readonly estimatedTotal = computed(() => this.travelers * this.tourPrice());
   readonly minDate = getTomorrowDate();
 
@@ -55,7 +56,7 @@ export class BookingFormComponent {
 
     this.errorKey.set('');
     this.errorText.set('');
-    this.success.set('');
+    this.success.set(false);
 
     const validationKey = this.validateBooking();
     if (validationKey) {
@@ -76,7 +77,7 @@ export class BookingFormComponent {
       })
       .subscribe({
         next: () => {
-          this.success.set(`${this.i18n.t('booking.success')} ${this.tourName()}.`);
+          this.success.set(true);
           this.phone = '';
           this.travelers = 1;
           this.travelDate = '';

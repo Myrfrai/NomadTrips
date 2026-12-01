@@ -5,6 +5,7 @@ from google import genai
 from google.genai import types
 
 from .models import Tour
+from .tour_content import translated_field
 
 
 LANGUAGE_NAMES = {"ru": "Russian", "kz": "Kazakh", "en": "English"}
@@ -15,25 +16,16 @@ def answer_travel_question(message, history, language):
         Tour.objects.published()
         .select_related("destination")
         .order_by("id")[:30]
-        .values(
-            "id",
-            "title",
-            "summary",
-            "destination__name",
-            "region_key",
-            "duration_text",
-            "price",
-        )
     )
     catalog = [
         {
-            "id": tour["id"],
-            "name": tour["title"],
-            "summary": tour["summary"],
-            "destination": tour["destination__name"],
-            "region": tour["region_key"],
-            "duration": tour["duration_text"],
-            "price_kzt": str(tour["price"]),
+            "id": tour.id,
+            "name": translated_field(tour, "title", tour.title)[language],
+            "summary": translated_field(tour, "summary", tour.summary or tour.title)[language],
+            "destination": tour.destination.name,
+            "region": tour.region_key,
+            "duration": translated_field(tour, "duration", tour.duration_text)[language],
+            "price_kzt": str(tour.price),
         }
         for tour in tours
     ]
@@ -41,6 +33,7 @@ def answer_travel_question(message, history, language):
     instructions = (
         "You are the NomadTrips travel assistant for tours in Kazakhstan. "
         f"Reply in {LANGUAGE_NAMES[language]}. Be concise and friendly. "
+        "Use plain text without Markdown markers. "
         "Help visitors choose tours from the catalog below. When recommending a tour, "
         "mention its exact name and price in KZT and suggest opening its card on the site. "
         "Use the catalog as the only source for available tours, prices and inclusions. "

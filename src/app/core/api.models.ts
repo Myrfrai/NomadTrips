@@ -6,6 +6,14 @@ export interface LocalizedText {
   en: string;
 }
 
+export interface TourTranslations {
+  title: LocalizedText;
+  summary: LocalizedText;
+  duration: LocalizedText;
+  departure: LocalizedText;
+  heroLabel: LocalizedText;
+}
+
 export interface PhotoAttribution {
   author: string;
   sourceLabel: string;
@@ -28,7 +36,7 @@ export interface Tour {
   price: number;
   rating: number;
   popular: boolean;
-  heroLabel: string;
+  heroLabel: LocalizedText;
   imageUrl: string;
   imageAlt: LocalizedText;
   photoAttribution: PhotoAttribution;
@@ -114,6 +122,7 @@ export interface TourWritePayload {
   slug: string;
   title: string;
   summary: string;
+  translations: TourTranslations;
   region_key: string;
   season_key: string;
   duration_text: string;
@@ -153,6 +162,7 @@ export interface AdminTourOverview {
   title: string;
   slug: string;
   summary: string;
+  translations: TourTranslations;
   owner: {
     id: number;
     email: string;
