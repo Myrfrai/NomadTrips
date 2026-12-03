@@ -6,7 +6,8 @@ type Dictionary = Record<string, string>;
 
 const translations: Record<AppLanguage, Dictionary> = {
   ru: {
-    'site.tagline': 'Современный travel-сервис для туров по Казахстану',
+    'site.tagline': 'Путешествия по Казахстану',
+    'nav.main': 'Основная навигация',
     'nav.home': 'Главная',
     'nav.popular': 'Популярное',
     'nav.contacts': 'Контакты',
@@ -25,7 +26,7 @@ const translations: Record<AppLanguage, Dictionary> = {
     'footer.stackText': 'Уникальные маршруты и впечатления по всему Казахстану.',
     'footer.demoTitle': 'Путешествуйте по-своему',
     'footer.demoText': 'Откройте места, которые хочется увидеть своими глазами.',
-    'home.badge': 'Hidden gems of Kazakhstan',
+    'home.badge': 'Неизведанный Казахстан',
     'home.title': 'Откройте Казахстан за пределами привычных маршрутов',
     'home.subtitle': 'Подберите поездку по региону, сезону и бюджету — от горных озёр до бескрайних степей.',
     'home.search': 'Поиск по направлению',
@@ -115,10 +116,13 @@ const translations: Record<AppLanguage, Dictionary> = {
     'contacts.topic.booking': 'Помощь с бронированием',
     'contacts.topic.partnership': 'Партнёрство',
     'login.title': 'Вход в личный кабинет',
+    'login.mode': 'Вход или регистрация',
     'login.subtitle': 'Войдите, чтобы управлять своими поездками и заявками.',
     'login.email': 'Email',
     'login.password': 'Пароль',
     'login.submit': 'Войти',
+    'login.loading': 'Входим...',
+    'login.registerLoading': 'Создаём аккаунт...',
     'login.hintTitle': 'Демо-аккаунты',
     'login.hintText': 'Можно использовать один из тестовых аккаунтов, пока команда подключает Django.',
     'login.demoTraveler': 'Путешественник: traveler@nomadtrips.kz / demo12345',
@@ -134,6 +138,8 @@ const translations: Record<AppLanguage, Dictionary> = {
     'profile.cancelLoading': 'Отменяем...',
     'profile.cancelSuccess': 'Бронь успешно отменена.',
     'profile.userRole': 'Роль',
+    'role.traveler': 'Путешественник',
+    'role.manager': 'Менеджер',
     'login.register': 'Создать аккаунт',
     'login.registerSubtitle': 'Создайте аккаунт, чтобы бронировать туры.',
     'login.name': 'Имя и фамилия',
@@ -166,22 +172,25 @@ const translations: Record<AppLanguage, Dictionary> = {
     'errors.generic': 'Произошла ошибка. Попробуйте еще раз.',
     'errors.loginRequired': 'Введите email и пароль.',
     'errors.invalidCredentials': 'Неверные логин или пароль.',
+    'errors.registrationInvalid': 'Проверьте данные для регистрации. Возможно, email уже используется.',
     'errors.bookingAuth': 'Сначала войдите в аккаунт, чтобы забронировать тур.',
     'errors.bookingRequired': 'Заполните обязательные поля формы бронирования.',
     'errors.tourNotFound': 'Тур не найден.',
     'errors.authRequired': 'Нужно авторизоваться.',
     'errors.bookingNotFound': 'Бронь не найдена.',
-    'errors.bookingForbidden': 'Нельзя менять чужую бронь.'
+    'errors.bookingForbidden': 'Нельзя менять чужую бронь.',
+    'errors.invalidTranslations': 'Заполните название, описание, длительность, город выезда и ярлык на всех трёх языках.'
   },
   kz: {
-    'site.tagline': 'Қазақстан бойынша турларға арналған заманауи travel-сервис',
+    'site.tagline': 'Қазақстан бойынша саяхаттар',
+    'nav.main': 'Негізгі навигация',
     'nav.home': 'Басты бет',
     'nav.popular': 'Танымал',
     'nav.contacts': 'Байланыс',
-    'nav.profile': 'Профиль',
+    'nav.profile': 'Жеке кабинет',
     'nav.login': 'Кіру',
     'nav.logout': 'Шығу',
-    'shared.photo': 'Фото',
+    'shared.photo': 'Сурет',
     'shared.license': 'Лицензия',
     'footer.contacts': 'Байланыс',
     'footer.phone': 'Телефон',
@@ -191,27 +200,27 @@ const translations: Record<AppLanguage, Dictionary> = {
     'footer.language': 'Тіл',
     'footer.stackTitle': 'NomadTrips туралы',
     'footer.stackText': 'Қазақстан бойынша ерекше маршруттар мен әсерлер.',
-    'footer.demoTitle': 'Өзіңізше саяхаттаңыз',
+    'footer.demoTitle': 'Өз қалауыңызша саяхаттаңыз',
     'footer.demoText': 'Өз көзіңізбен көргіңіз келетін жерлерді ашыңыз.',
-    'home.badge': 'Hidden gems of Kazakhstan',
+    'home.badge': 'Қазақстанның беймәлім жерлері',
     'home.title': 'Қазақстанды таныс бағыттардан тыс ашыңыз',
     'home.subtitle': 'Аймақ, маусым және бюджет бойынша сапар таңдаңыз — тау көлдерінен кең далаға дейін.',
     'home.search': 'Бағыт бойынша іздеу',
     'home.region': 'Аймақ',
     'home.season': 'Маусым',
-    'home.maxPrice': 'Макс. баға, ₸',
+    'home.maxPrice': 'Ең жоғары баға, ₸',
     'home.apply': 'Турларды табу',
-    'home.reset': 'Фильтрді тазарту',
+    'home.reset': 'Сүзгіні тазарту',
     'home.refresh': 'Тізімді жаңарту',
     'home.resultCount': 'Табылған турлар',
     'home.carousel.navigation': 'Турлар беттері',
     'home.carousel.page': 'Турлар беті',
-    'home.empty': 'Бұл фильтрмен тур табылмады.',
+    'home.empty': 'Бұл сүзгі бойынша тур табылмады.',
     'home.loading': 'Маршруттар жүктелуде...',
-    'home.from': 'бастап',
+    'home.from': 'Бағасы',
     'home.duration': 'Ұзақтығы',
     'home.rating': 'Рейтинг',
-    'home.details': 'Деталь ашу',
+    'home.details': 'Толығырақ',
     'home.regions.all': 'Барлық аймақтар',
     'home.regions.almaty': 'Алматы облысы',
     'home.regions.zhetysu': 'Жетісу облысы',
@@ -232,10 +241,10 @@ const translations: Record<AppLanguage, Dictionary> = {
     'detail.rating': 'Рейтинг',
     'detail.highlights': 'Сапар мазмұны',
     'detail.includes': 'Қамтылғаны',
-    'detail.loginPrompt': 'Броньдау үшін аккаунтқа кіру керек.',
-    'detail.loginCta': 'Авторизацияға өту',
+    'detail.loginPrompt': 'Турды брондау үшін аккаунтқа кіріңіз.',
+    'detail.loginCta': 'Кіру бетіне өту',
     'detail.back': 'Турлар тізіміне қайту',
-    'booking.title': 'Турды броньдау',
+    'booking.title': 'Турды брондау',
     'booking.subtitle': 'Өтінім қалдырыңыз, сапарға дайындалуға көмектесеміз.',
     'booking.name': 'Аты-жөні',
     'booking.phone': 'Телефон',
@@ -244,11 +253,11 @@ const translations: Record<AppLanguage, Dictionary> = {
     'booking.comment': 'Түсініктеме',
     'booking.commentPlaceholder': 'Мысалы: ерте шығу керек',
     'booking.total': 'Алдын ала сома',
-    'booking.submit': 'Бронь жіберу',
+    'booking.submit': 'Брондау өтінімін жіберу',
     'booking.loading': 'Жіберілуде...',
     'booking.success': 'Турға өтінім жіберілді.',
     'booking.errors.nameRequired': 'Аты-жөнді енгізіңіз.',
-    'booking.errors.nameLetters': 'Аты тек әріптерден, бос орыннан немесе дефистен тұруы керек.',
+    'booking.errors.nameLetters': 'Аты-жөні тек әріптерден, бос орыннан немесе дефистен тұруы керек.',
     'booking.errors.nameLength': 'Аты 2-ден 60 таңбаға дейін болуы керек.',
     'booking.errors.phoneRequired': 'Телефон нөмірін енгізіңіз.',
     'booking.errors.phoneDigits': 'Телефон тек цифрлардан тұруы керек.',
@@ -259,7 +268,7 @@ const translations: Record<AppLanguage, Dictionary> = {
     'booking.errors.commentLength': 'Түсініктеме 300 таңбадан аспауы керек.',
     'popular.title': 'Танымал бағыттар',
     'popular.subtitle': 'Саяхатшылар жиі таңдайтын бағыттар.',
-    'popular.refresh': 'Танымалды жаңарту',
+    'popular.refresh': 'Тізімді жаңарту',
     'popular.loading': 'Танымал турлар жүктелуде...',
     'popular.empty': 'Танымал турлар қолжетімсіз.',
     'popular.details': 'Толығырақ',
@@ -280,13 +289,16 @@ const translations: Record<AppLanguage, Dictionary> = {
     'contacts.errors.messageRequired': 'Хабарлама енгізіңіз.',
     'contacts.errors.messageLength': 'Хабарлама 10-нан 300 таңбаға дейін болуы керек.',
     'contacts.topic.general': 'Жалпы сұрақ',
-    'contacts.topic.booking': 'Бронь көмегі',
+    'contacts.topic.booking': 'Брондауға көмек',
     'contacts.topic.partnership': 'Серіктестік',
     'login.title': 'Жеке кабинетке кіру',
+    'login.mode': 'Кіру немесе тіркелу',
     'login.subtitle': 'Сапарларыңыз бен өтінімдеріңізді басқару үшін кіріңіз.',
     'login.email': 'Email',
     'login.password': 'Құпиясөз',
     'login.submit': 'Кіру',
+    'login.loading': 'Кіріп жатырмыз...',
+    'login.registerLoading': 'Аккаунт жасалуда...',
     'login.hintTitle': 'Демо-аккаунттар',
     'login.hintText': 'Django дайын болғанша тест аккаунттарын пайдалануға болады.',
     'login.demoTraveler': 'Саяхатшы: traveler@nomadtrips.kz / demo12345',
@@ -294,16 +306,18 @@ const translations: Record<AppLanguage, Dictionary> = {
     'profile.title': 'Жеке кабинет',
     'profile.subtitle': 'Барлық сапарларыңыз бен өтінімдеріңіз бір жерде.',
     'profile.refresh': 'Кабинетті жаңарту',
-    'profile.empty': 'Әзірге бронь жоқ.',
+    'profile.empty': 'Әзірге брондауларыңыз жоқ. Тур таңдап, өтінім жіберіңіз.',
     'profile.bookingDate': 'Сапар күні',
-    'profile.createdAt': 'Құрылған',
+    'profile.createdAt': 'Жасалған күні',
     'profile.total': 'Барлығы',
-    'profile.cancel': 'Броньды болдырмау',
+    'profile.cancel': 'Брондауды болдырмау',
     'profile.cancelLoading': 'Болдырмауда...',
-    'profile.cancelSuccess': 'Бронь сәтті тоқтатылды.',
+    'profile.cancelSuccess': 'Брондау сәтті тоқтатылды.',
     'profile.userRole': 'Рөл',
+    'role.traveler': 'Саяхатшы',
+    'role.manager': 'Менеджер',
     'login.register': 'Аккаунт ашу',
-    'login.registerSubtitle': 'Турларды броньдау үшін аккаунт ашыңыз.',
+    'login.registerSubtitle': 'Турларды брондау үшін аккаунт ашыңыз.',
     'login.name': 'Аты-жөніңіз',
     'login.confirmPassword': 'Құпиясөзді растаңыз',
     'login.passwordMismatch': 'Құпиясөздер сәйкес келмейді.',
@@ -334,15 +348,18 @@ const translations: Record<AppLanguage, Dictionary> = {
     'errors.generic': 'Қате орын алды. Қайта көріңіз.',
     'errors.loginRequired': 'Email мен құпиясөзді енгізіңіз.',
     'errors.invalidCredentials': 'Логин немесе құпиясөз қате.',
-    'errors.bookingAuth': 'Броньдау үшін алдымен аккаунтқа кіріңіз.',
-    'errors.bookingRequired': 'Броньдау формасындағы міндетті өрістерді толтырыңыз.',
+    'errors.registrationInvalid': 'Тіркелу деректерін тексеріңіз. Email бұрын қолданылған болуы мүмкін.',
+    'errors.bookingAuth': 'Брондау үшін алдымен аккаунтқа кіріңіз.',
+    'errors.bookingRequired': 'Брондау формасындағы міндетті өрістерді толтырыңыз.',
     'errors.tourNotFound': 'Тур табылмады.',
-    'errors.authRequired': 'Авторизация қажет.',
-    'errors.bookingNotFound': 'Бронь табылмады.',
-    'errors.bookingForbidden': 'Басқа адамның бронін өзгертуге болмайды.'
+    'errors.authRequired': 'Жүйеге кіру қажет.',
+    'errors.bookingNotFound': 'Брондау табылмады.',
+    'errors.bookingForbidden': 'Басқа адамның бронін өзгертуге болмайды.',
+    'errors.invalidTranslations': 'Атауын, сипаттамасын, ұзақтығын, шығу қаласын және белгісін үш тілде толтырыңыз.'
   },
   en: {
     'site.tagline': 'Modern travel booking for hidden gems of Kazakhstan',
+    'nav.main': 'Main navigation',
     'nav.home': 'Home',
     'nav.popular': 'Popular',
     'nav.contacts': 'Contacts',
@@ -451,10 +468,13 @@ const translations: Record<AppLanguage, Dictionary> = {
     'contacts.topic.booking': 'Booking help',
     'contacts.topic.partnership': 'Partnership',
     'login.title': 'Sign in to your account',
+    'login.mode': 'Sign in or register',
     'login.subtitle': 'Sign in to manage your trips and booking requests.',
     'login.email': 'Email',
     'login.password': 'Password',
     'login.submit': 'Sign in',
+    'login.loading': 'Signing in...',
+    'login.registerLoading': 'Creating account...',
     'login.hintTitle': 'Demo accounts',
     'login.hintText': 'Use one of the test accounts until the Django side is connected.',
     'login.demoTraveler': 'Traveler: traveler@nomadtrips.kz / demo12345',
@@ -470,6 +490,8 @@ const translations: Record<AppLanguage, Dictionary> = {
     'profile.cancelLoading': 'Cancelling...',
     'profile.cancelSuccess': 'Booking cancelled successfully.',
     'profile.userRole': 'Role',
+    'role.traveler': 'Traveler',
+    'role.manager': 'Manager',
     'login.register': 'Create account',
     'login.registerSubtitle': 'Create an account to book tours.',
     'login.name': 'Full name',
@@ -502,12 +524,14 @@ const translations: Record<AppLanguage, Dictionary> = {
     'errors.generic': 'Something went wrong. Please try again.',
     'errors.loginRequired': 'Enter email and password.',
     'errors.invalidCredentials': 'Invalid email or password.',
+    'errors.registrationInvalid': 'Check your registration details. This email may already be in use.',
     'errors.bookingAuth': 'Please sign in before booking a tour.',
     'errors.bookingRequired': 'Fill in the required booking fields.',
     'errors.tourNotFound': 'Tour not found.',
     'errors.authRequired': 'Authorization required.',
     'errors.bookingNotFound': 'Booking not found.',
-    'errors.bookingForbidden': "You cannot modify another user's booking."
+    'errors.bookingForbidden': "You cannot modify another user's booking.",
+    'errors.invalidTranslations': 'Enter a title, summary, duration, departure city, and label in all three languages.'
   }
 };
 
@@ -556,7 +580,11 @@ const adminTranslations: Record<AppLanguage, Dictionary> = {
     'admin.destinationRequired': 'Укажите название направления для тура.',
     'admin.tourUpdated': 'Тур обновлён.',
     'admin.tourCreated': 'Тур создан.',
-    'admin.tourDeleted': 'Тур удалён.'
+    'admin.tourDeleted': 'Тур удалён.',
+    'admin.translationsTitle': 'Тексты тура на трёх языках',
+    'admin.translationsHint': 'Заполните все поля перед публикацией тура.',
+    'admin.chooseRegion': 'Выберите регион',
+    'admin.chooseSeason': 'Выберите сезон'
   },
   kz: {
     'admin.note': 'Мұнда турларды Postman-сыз басқаруға болады: токен автоматты түрде жіберіледі.',
@@ -602,7 +630,11 @@ const adminTranslations: Record<AppLanguage, Dictionary> = {
     'admin.destinationRequired': 'Тур үшін бағыт атауын енгізіңіз.',
     'admin.tourUpdated': 'Тур жаңартылды.',
     'admin.tourCreated': 'Тур құрылды.',
-    'admin.tourDeleted': 'Тур жойылды.'
+    'admin.tourDeleted': 'Тур жойылды.',
+    'admin.translationsTitle': 'Тур мәтіндері үш тілде',
+    'admin.translationsHint': 'Турды жарияламас бұрын барлық өрістерді толтырыңыз.',
+    'admin.chooseRegion': 'Аймақты таңдаңыз',
+    'admin.chooseSeason': 'Маусымды таңдаңыз'
   },
   en: {
     'admin.note': 'Tours can be managed here without Postman: the token is attached automatically.',
@@ -648,7 +680,11 @@ const adminTranslations: Record<AppLanguage, Dictionary> = {
     'admin.destinationRequired': 'Enter a destination name for the tour.',
     'admin.tourUpdated': 'Tour updated.',
     'admin.tourCreated': 'Tour created.',
-    'admin.tourDeleted': 'Tour deleted.'
+    'admin.tourDeleted': 'Tour deleted.',
+    'admin.translationsTitle': 'Tour text in three languages',
+    'admin.translationsHint': 'Complete every field before publishing the tour.',
+    'admin.chooseRegion': 'Choose a region',
+    'admin.chooseSeason': 'Choose a season'
   }
 };
 
@@ -686,6 +722,24 @@ export class I18nService {
     return value[this.currentLanguage()] ?? value.ru ?? value.en;
   }
 
+  formatNumber(value: number | string): string {
+    const locale = this.currentLanguage() === 'kz' ? 'ru-RU' : this.locale();
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(value));
+  }
+
+  formatDate(value: string): string {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)))
+      : new Date(value);
+    return Number.isNaN(date.getTime())
+      ? value
+      : new Intl.DateTimeFormat(this.locale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  }
+
+  private locale(): string {
+    return { ru: 'ru-RU', kz: 'kk-KZ', en: 'en-GB' }[this.currentLanguage()];
+  }
+
   private readSavedLanguage(): AppLanguage {
     try {
       const savedLanguage = localStorage.getItem(this.languageStorageKey);
@@ -699,5 +753,6 @@ export class I18nService {
 
   private syncDocumentLanguage(language: AppLanguage): void {
     document.documentElement.lang = language === 'kz' ? 'kk' : language;
+    document.title = `NomadTrips — ${this.t('site.tagline')}`;
   }
 }

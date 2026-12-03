@@ -5,7 +5,7 @@
       <p class="tagline">{{ i18n.t('site.tagline') }}</p>
     </div>
 
-    <nav class="main-nav" aria-label="Основная навигация">
+    <nav class="main-nav" [attr.aria-label]="i18n.t('nav.main')">
       <a [routerLink]="['/']" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">
         {{ i18n.t('nav.home') }}
       </a>

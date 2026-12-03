@@ -2,7 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 export function getErrorKey(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    const messageKey = typeof error.error?.messageKey === 'string' ? error.error.messageKey : '';
+    const rawMessageKey = error.error?.messageKey;
+    const messageKey = typeof rawMessageKey === 'string'
+      ? rawMessageKey
+      : Array.isArray(rawMessageKey) && typeof rawMessageKey[0] === 'string'
+        ? rawMessageKey[0]
+        : '';
     if (messageKey) {
       return messageKey;
     }
@@ -24,7 +29,7 @@ export function getErrorKey(error: unknown): string {
     }
   }
 
-  return '';
+  return 'errors.generic';
 }
 
 export function getErrorMessage(error: unknown, fallback: string): string {

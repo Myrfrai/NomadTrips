@@ -23,7 +23,7 @@ export class ContactsComponent {
   readonly error = computed(() =>
     this.errorKey() ? this.i18n.t(this.errorKey()) : this.errorText()
   );
-  readonly success = signal('');
+  readonly success = signal(false);
 
   name = '';
   email = '';
@@ -33,7 +33,7 @@ export class ContactsComponent {
   submitContactRequest(): void {
     this.errorKey.set('');
     this.errorText.set('');
-    this.success.set('');
+    this.success.set(false);
 
     const validationKey = this.validateContact();
     if (validationKey) {
@@ -51,8 +51,8 @@ export class ContactsComponent {
         message: this.message.trim()
       })
       .subscribe({
-        next: (response) => {
-          this.success.set(response.message || this.i18n.t('contacts.success'));
+        next: () => {
+          this.success.set(true);
           this.name = '';
           this.email = '';
           this.topic = 'general';

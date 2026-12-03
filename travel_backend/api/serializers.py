@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 
 from .models import Booking, ContactRequest, Destination, Tour
+from .tour_content import LANGUAGES, TRANSLATED_TOUR_FIELDS, photo_credit, translated_field
 
 
 User = get_user_model()
@@ -151,10 +152,18 @@ TOUR_TRANSLATIONS = {
 
 
 def localized_tour_value(tour, field: str, fallback: str):
-    translations = TOUR_TRANSLATIONS.get(tour.slug, {}).get(field)
-    if translations is None:
-        return localize(fallback)
-    return dict(zip(("ru", "kz", "en"), translations))
+    translations = tour.translations or {}
+    values = translations.get(field, {}) if isinstance(translations, dict) else {}
+    if not isinstance(values, dict):
+        values = {}
+    static_field = "hero" if field == "heroLabel" else field
+    static_translations = TOUR_TRANSLATIONS.get(tour.slug, {}).get(static_field)
+    return {
+        language: values.get(language)
+        or (static_translations[LANGUAGES.index(language)] if static_translations else None)
+        or fallback
+        for language in LANGUAGES
+    }
 
 
 REGION_NAMES = {
@@ -325,25 +334,16 @@ class TourSerializer(serializers.ModelSerializer):
         return self.get_name(obj)
 
     def get_heroLabel(self, obj):
-        return localized_tour_value(obj, "hero", obj.hero_label)
+        return localized_tour_value(obj, "heroLabel", obj.hero_label)
 
     def get_photoAttribution(self, obj):
-        return {
-            "author": "NomadTrips",
-            "sourceLabel": "NomadTrips",
-            "sourceUrl": "https://nomadtrips.local",
-            "licenseLabel": "Demo",
-            "licenseUrl": "https://nomadtrips.local",
-        }
+        return photo_credit(obj.slug)
 
     def get_highlights(self, obj):
         return [self.get_summaryLocalized(obj)]
 
     def get_includes(self, obj):
-        return [
-            {"ru": "Трансфер", "kz": "Трансфер", "en": "Transfer"},
-            {"ru": "Услуги гида", "kz": "Гид қызметі", "en": "Guide service"},
-        ]
+        return []
 
 
 class TourWriteSerializer(serializers.ModelSerializer):
@@ -365,6 +365,7 @@ class TourWriteSerializer(serializers.ModelSerializer):
     rating = serializers.FloatField(min_value=0, max_value=5)
     hero_label = serializers.CharField(min_length=2, max_length=120)
     image_url = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    translations = serializers.JSONField(required=False)
 
     class Meta:
         model = Tour
@@ -375,6 +376,7 @@ class TourWriteSerializer(serializers.ModelSerializer):
             "slug",
             "title",
             "summary",
+            "translations",
             "region_key",
             "season_key",
             "duration_text",
@@ -397,6 +399,27 @@ class TourWriteSerializer(serializers.ModelSerializer):
                     "destination": "Provide destination id or fill destination name."
                 }
             )
+
+        translations = attrs.get("translations", self.instance.translations if self.instance else {})
+        if not isinstance(translations, dict):
+            raise serializers.ValidationError({"messageKey": "errors.invalidTranslations"})
+
+        published = attrs.get("is_published", self.instance.is_published if self.instance else True)
+        if published:
+            limits = {"title": 180, "summary": 1200, "duration": 120, "departure": 120, "heroLabel": 120}
+            for field in TRANSLATED_TOUR_FIELDS:
+                values = translations.get(field)
+                if not isinstance(values, dict) or any(
+                    not isinstance(values.get(language), str)
+                    or not 1 <= len(values[language].strip()) <= limits[field]
+                    for language in LANGUAGES
+                ):
+                    raise serializers.ValidationError({"messageKey": "errors.invalidTranslations"})
+            attrs["title"] = translations["title"]["en"].strip()
+            attrs["summary"] = translations["summary"]["en"].strip()
+            attrs["duration_text"] = translations["duration"]["en"].strip()
+            attrs["departure_city"] = translations["departure"]["en"].strip()
+            attrs["hero_label"] = translations["heroLabel"]["en"].strip()
 
         return attrs
 
@@ -512,6 +535,7 @@ class AdminTourOverviewSerializer(serializers.Serializer):
     title = serializers.CharField()
     slug = serializers.CharField()
     summary = serializers.CharField(allow_blank=True)
+    translations = serializers.DictField()
     owner = serializers.DictField()
     destination = serializers.DictField()
     destinationId = serializers.IntegerField()

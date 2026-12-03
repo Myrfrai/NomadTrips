@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Booking, ContactRequest, Destination, Tour
 from .assistant import answer_travel_question
+from .tour_content import LANGUAGES, TRANSLATED_TOUR_FIELDS, translated_field
 from .serializers import (
     AdminTourOverviewSerializer,
     AdminUserOverviewSerializer,
@@ -34,7 +35,8 @@ from .serializers import (
 @permission_classes([AllowAny])
 def login_view(request):
     serializer = LoginSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
+    if not serializer.is_valid():
+        return Response({"messageKey": "errors.invalidCredentials"}, status=status.HTTP_400_BAD_REQUEST)
     user = serializer.validated_data["user"]
 
     refresh = RefreshToken.for_user(user)
@@ -52,7 +54,8 @@ def login_view(request):
 @permission_classes([AllowAny])
 def register_view(request):
     serializer = RegisterSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
+    if not serializer.is_valid():
+        return Response({"messageKey": "errors.registrationInvalid"}, status=status.HTTP_400_BAD_REQUEST)
     user = serializer.save()
 
     refresh = RefreshToken.for_user(user)
@@ -131,6 +134,14 @@ class TourListCreateAPIView(APIView):
                     key for key, names in SEASON_NAMES.items()
                     if folded_term in names[language].casefold()
                 ]
+                translated_content = Q()
+                for field in TRANSLATED_TOUR_FIELDS:
+                    for translated_language in LANGUAGES:
+                        translated_content |= Q(
+                            **{
+                                f"translations__{field}__{translated_language}__icontains": term
+                            }
+                        )
                 tours = tours.filter(
                     Q(title__icontains=term)
                     | Q(summary__icontains=term)
@@ -143,6 +154,7 @@ class TourListCreateAPIView(APIView):
                     | Q(slug__in=translated_slugs)
                     | Q(region_key__in=translated_regions)
                     | Q(season_key__in=translated_seasons)
+                    | translated_content
                 )
         if region:
             tours = tours.filter(region_key=region)
@@ -374,6 +386,20 @@ class AdminToursOverviewAPIView(APIView):
                 "destinationId": tour.destination.id,
                 "bookingsCount": tour.bookings.count(),
                 "summary": tour.summary,
+                "translations": {
+                    field: translated_field(
+                        tour,
+                        field,
+                        {
+                            "title": tour.title,
+                            "summary": tour.summary,
+                            "duration": tour.duration_text,
+                            "departure": tour.departure_city,
+                            "heroLabel": tour.hero_label,
+                        }[field],
+                    )
+                    for field in TRANSLATED_TOUR_FIELDS
+                },
                 "price": float(tour.price),
                 "regionKey": tour.region_key,
                 "seasonKey": tour.season_key,

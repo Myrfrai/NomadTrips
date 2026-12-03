@@ -7,13 +7,13 @@
 <section class="profile-layout">
   <aside class="profile-card section-card">
     <h2>{{ auth.user()?.name }}</h2>
-    <p><strong>Email:</strong> {{ auth.user()?.email }}</p>
-    <p><strong>{{ i18n.t('profile.userRole') }}:</strong> {{ auth.user()?.role }}</p>
+    <p><strong>{{ i18n.t('footer.email') }}:</strong> {{ auth.user()?.email }}</p>
+    <p><strong>{{ i18n.t('profile.userRole') }}:</strong> {{ auth.user()?.role ? i18n.t('role.' + auth.user()?.role) : '' }}</p>
   </aside>
 
   <div class="bookings-column">
     @if (success()) {
-      <p class="status-message">{{ success() }}</p>
+      <p class="status-message">{{ i18n.t(success()) }}</p>
     }
 
     @if (error()) {
@@ -39,11 +39,6 @@
 
           <form class="field-grid admin-form" (ngSubmit)="submitTour()">
             <label>
-              {{ i18n.t('admin.title') }}
-              <input type="text" name="title" [(ngModel)]="tourForm.title" required />
-            </label>
-
-            <label>
               {{ i18n.t('admin.slug') }}
               <input type="text" name="slug" [(ngModel)]="tourForm.slug" required />
             </label>
@@ -60,22 +55,22 @@
 
             <label>
               {{ i18n.t('admin.regionKey') }}
-              <input type="text" name="region_key" [(ngModel)]="tourForm.region_key" required />
+              <select name="region_key" [(ngModel)]="tourForm.region_key" required>
+                <option value="">{{ i18n.t('admin.chooseRegion') }}</option>
+                <option value="almaty">{{ i18n.t('home.regions.almaty') }}</option>
+                <option value="akmola">{{ i18n.t('home.regions.akmola') }}</option>
+                <option value="turkestan">{{ i18n.t('home.regions.turkestan') }}</option>
+                <option value="mangystau">{{ i18n.t('home.regions.mangystau') }}</option>
+              </select>
             </label>
 
             <label>
               {{ i18n.t('admin.seasonKey') }}
-              <input type="text" name="season_key" [(ngModel)]="tourForm.season_key" required />
-            </label>
-
-            <label>
-              {{ i18n.t('admin.departureCity') }}
-              <input type="text" name="departure_city" [(ngModel)]="tourForm.departure_city" required />
-            </label>
-
-            <label>
-              {{ i18n.t('admin.durationText') }}
-              <input type="text" name="duration_text" [(ngModel)]="tourForm.duration_text" required />
+              <select name="season_key" [(ngModel)]="tourForm.season_key" required>
+                <option value="">{{ i18n.t('admin.chooseSeason') }}</option>
+                <option value="mid">{{ i18n.t('home.seasons.mid') }}</option>
+                <option value="all">{{ i18n.t('home.seasons.full') }}</option>
+              </select>
             </label>
 
             <label>
@@ -89,11 +84,6 @@
             </label>
 
             <label>
-              {{ i18n.t('admin.heroLabel') }}
-              <input type="text" name="hero_label" [(ngModel)]="tourForm.hero_label" required />
-            </label>
-
-            <label>
               {{ i18n.t('admin.imageUrl') }}
               <input
                 type="text"
@@ -103,10 +93,39 @@
               />
             </label>
 
-            <label class="wide-field">
-              {{ i18n.t('admin.summary') }}
-              <textarea name="summary" rows="4" [(ngModel)]="tourForm.summary"></textarea>
-            </label>
+            <div class="wide-field translation-editor">
+              <div>
+                <h3>{{ i18n.t('admin.translationsTitle') }}</h3>
+                <p class="section-text">{{ i18n.t('admin.translationsHint') }}</p>
+              </div>
+              <div class="translation-grid">
+                @for (language of editorLanguages; track language.code) {
+                  <fieldset class="translation-group">
+                    <legend>{{ language.label }}</legend>
+                    <label>
+                      {{ i18n.t('admin.title') }}
+                      <input type="text" [name]="'title_' + language.code" [(ngModel)]="tourForm.translations.title[language.code]" maxlength="180" required />
+                    </label>
+                    <label>
+                      {{ i18n.t('admin.summary') }}
+                      <textarea [name]="'summary_' + language.code" rows="3" [(ngModel)]="tourForm.translations.summary[language.code]" maxlength="1200" required></textarea>
+                    </label>
+                    <label>
+                      {{ i18n.t('admin.durationText') }}
+                      <input type="text" [name]="'duration_' + language.code" [(ngModel)]="tourForm.translations.duration[language.code]" maxlength="120" required />
+                    </label>
+                    <label>
+                      {{ i18n.t('admin.departureCity') }}
+                      <input type="text" [name]="'departure_' + language.code" [(ngModel)]="tourForm.translations.departure[language.code]" maxlength="120" required />
+                    </label>
+                    <label>
+                      {{ i18n.t('admin.heroLabel') }}
+                      <input type="text" [name]="'heroLabel_' + language.code" [(ngModel)]="tourForm.translations.heroLabel[language.code]" maxlength="120" required />
+                    </label>
+                  </fieldset>
+                }
+              </div>
+            </div>
 
             <label class="checkbox-field">
               <input type="checkbox" name="popular" [(ngModel)]="tourForm.popular" />
@@ -142,10 +161,10 @@
               <article class="booking-card section-card compact-card">
                 <div class="booking-top">
                   <div>
-                    <h3>{{ tour.title }}</h3>
-                    <p>{{ tour.destination.name }} · {{ tour.slug }}</p>
+                    <h3>{{ i18n.localize(tour.translations.title) }}</h3>
+                    <p>{{ i18n.t('home.regions.' + tour.regionKey) }} · {{ tour.slug }}</p>
                   </div>
-                  <strong>{{ tour.price | number }} ₸</strong>
+                  <strong>{{ i18n.formatNumber(tour.price) }} ₸</strong>
                 </div>
 
                 <div class="booking-meta">
@@ -181,7 +200,7 @@
             @for (user of adminUsers(); track user.id) {
               <article class="user-card">
                 <strong>{{ user.email || user.username }}</strong>
-                <span>{{ i18n.t('admin.role') }}: {{ user.role }}</span>
+                <span>{{ i18n.t('admin.role') }}: {{ i18n.t('role.' + user.role) }}</span>
                 <span>{{ i18n.t('admin.ownedTours') }}: {{ user.ownedTours.length }}</span>
                 <span>{{ i18n.t('admin.userBookings') }}: {{ user.bookedTours.length }}</span>
               </article>
@@ -201,12 +220,12 @@
                     <h3>{{ i18n.localize(booking.tourName) }}</h3>
                     <p>{{ i18n.t('status.' + booking.status) }}</p>
                   </div>
-                  <strong>{{ booking.totalPrice | number }} ₸</strong>
+                  <strong>{{ i18n.formatNumber(booking.totalPrice) }} ₸</strong>
                 </div>
 
                 <div class="booking-meta">
-                  <span>{{ i18n.t('profile.bookingDate') }}: {{ booking.travelDate | date: 'mediumDate' }}</span>
-                  <span>{{ i18n.t('profile.createdAt') }}: {{ booking.createdAt | date: 'mediumDate' }}</span>
+                  <span>{{ i18n.t('profile.bookingDate') }}: {{ i18n.formatDate(booking.travelDate) }}</span>
+                  <span>{{ i18n.t('profile.createdAt') }}: {{ i18n.formatDate(booking.createdAt) }}</span>
                   <span>{{ i18n.t('booking.travelers') }}: {{ booking.travelers }}</span>
                 </div>
 
