@@ -8,15 +8,20 @@
 .results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .results-head .section-title { font-size: 22px; }
 .result-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 14px; background: var(--color-primary); color: #fff; font-weight: 750; }
-.tour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 20px; }
-.tour-card { overflow: hidden; transition: transform .22s ease, box-shadow .22s ease; }
+.tour-carousel { overflow: hidden; }
+.tour-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.tour-pagination { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 2px 0 8px; }
+.carousel-dot { width: 11px; height: 11px; padding: 0; border: 0; border-radius: 999px; background: #c9d2ca; cursor: pointer; transition: width .2s ease, background-color .2s ease; }
+.carousel-dot:hover { background: #7d9b8b; }
+.carousel-dot.active { width: 28px; background: var(--color-primary); }
+.tour-card { display: flex; height: 100%; flex-direction: column; overflow: hidden; transition: transform .22s ease, box-shadow .22s ease; }
 .tour-card:hover { transform: translateY(-4px); box-shadow: 0 22px 48px rgb(28 49 40 / 12%); }
 .card-media-link { display: block; color: inherit; text-decoration: none; }
 .card-media { position: relative; overflow: hidden; background: #e6e9e2; }
 .card-media img { display: block; width: 100%; height: 230px; object-fit: cover; transition: transform .45s ease; }
 .tour-card:hover .card-media img { transform: scale(1.035); }
 .card-banner { position: absolute; left: 15px; top: 15px; padding: 7px 10px; border: 1px solid rgb(255 255 255 / 28%); border-radius: 999px; background: rgb(20 50 42 / 82%); color: #fff; font-size: 11px; font-weight: 700; backdrop-filter: blur(8px); }
-.card-body { display: grid; gap: 14px; padding: 20px; }
+.card-body { display: flex; flex: 1; flex-direction: column; gap: 14px; padding: 20px; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .card-head h3 { margin: 0 0 5px; color: var(--color-ink); font-size: 18px; letter-spacing: -.025em; }
 .card-head p { margin: 0; color: var(--color-muted); font-size: 13px; }
@@ -24,10 +29,12 @@
 .meta-grid { display: grid; gap: 7px; color: #5f7069; font-size: 13px; }
 .credit-line { margin: 0; color: #829089; font-size: 11px; line-height: 1.5; }
 .credit-line a { color: #61766c; }
-.card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 13px; border-top: 1px solid #edf0eb; }
+.card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 13px; border-top: 1px solid #edf0eb; }
 .card-footer strong { color: var(--color-ink); font-size: 15px; }
 .details-link { color: var(--color-primary); font-size: 13px; font-weight: 750; text-decoration: none; }
 .details-link:hover { color: var(--color-accent); }
 .empty-card { padding: 22px; }
 @media (max-width: 850px) { .hero-card { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .tour-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .tour-grid { grid-template-columns: 1fr; } }
 @media (max-width: 540px) { .filters { grid-template-columns: 1fr; padding: 17px; } .filter-actions { grid-column: 1; } .filter-actions > * { flex: 1 1 auto; } }
