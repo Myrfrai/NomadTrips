@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -22,11 +22,20 @@ const defaultFilters = (): TourFilters => ({
   templateUrl: './tour-list.component.html',
   styleUrl: './tour-list.component.css'
 })
-export class TourListComponent implements OnInit {
+export class TourListComponent implements OnInit, OnDestroy {
   readonly i18n = inject(I18nService);
   private readonly toursService = inject(ToursService);
+  private readonly pageSize = 3;
+  private refreshTimer?: number;
 
   readonly tours = signal<Tour[]>([]);
+  readonly currentPage = signal(0);
+  readonly pageCount = computed(() => Math.ceil(this.tours().length / this.pageSize));
+  readonly pageIndexes = computed(() => Array.from({ length: this.pageCount() }, (_, index) => index));
+  readonly visibleTours = computed(() => {
+    const start = this.currentPage() * this.pageSize;
+    return this.tours().slice(start, start + this.pageSize);
+  });
   readonly loading = signal(false);
   readonly errorKey = signal('');
   readonly errorText = signal('');
@@ -38,25 +47,46 @@ export class TourListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadTours();
+    this.refreshTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        this.loadTours(false, true);
+      }
+    }, 30_000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.refreshTimer !== undefined) {
+      window.clearInterval(this.refreshTimer);
+    }
   }
 
   applyFilters(): void {
-    this.loadTours();
+    this.loadTours(true);
   }
 
   resetFilters(): void {
     this.filters = defaultFilters();
-    this.loadTours();
+    this.loadTours(true);
   }
 
-  loadTours(): void {
-    this.loading.set(true);
+  selectPage(page: number): void {
+    if (page >= 0 && page < this.pageCount()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  loadTours(resetPage = false, silent = false): void {
+    if (resetPage) {
+      this.currentPage.set(0);
+    }
+    this.loading.set(!silent);
     this.errorKey.set('');
     this.errorText.set('');
 
-    this.toursService.getTours(this.filters).subscribe({
+    this.toursService.getTours(this.filters, this.i18n.lang()).subscribe({
       next: (tours) => {
         this.tours.set(tours);
+        this.currentPage.set(Math.min(this.currentPage(), Math.max(this.pageCount() - 1, 0)));
         this.loading.set(false);
       },
       error: (error) => {

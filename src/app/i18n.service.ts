@@ -37,6 +37,8 @@ const translations: Record<AppLanguage, Dictionary> = {
     'home.reset': 'Сбросить фильтры',
     'home.refresh': 'Обновить список',
     'home.resultCount': 'Найдено туров',
+    'home.carousel.navigation': 'Страницы с турами',
+    'home.carousel.page': 'Страница с турами',
     'home.empty': 'По текущим фильтрам туров нет. Попробуйте изменить параметры.',
     'home.loading': 'Загружаем маршруты...',
     'home.from': 'от',
@@ -45,7 +47,11 @@ const translations: Record<AppLanguage, Dictionary> = {
     'home.details': 'Открыть детали',
     'home.regions.all': 'Все регионы',
     'home.regions.almaty': 'Алматинская область',
+    'home.regions.zhetysu': 'Область Жетісу',
     'home.regions.akmola': 'Акмолинская область',
+    'home.regions.pavlodar': 'Павлодарская область',
+    'home.regions.eastKazakhstan': 'Восточно-Казахстанская область',
+    'home.regions.kyzylorda': 'Кызылординская область',
     'home.regions.turkestan': 'Туркестанская область',
     'home.regions.mangystau': 'Мангистауская область',
     'home.seasons.all': 'Любой сезон',
@@ -207,6 +213,8 @@ const translations: Record<AppLanguage, Dictionary> = {
     'home.reset': 'Сүзгіні тазарту',
     'home.refresh': 'Тізімді жаңарту',
     'home.resultCount': 'Табылған турлар',
+    'home.carousel.navigation': 'Турлар беттері',
+    'home.carousel.page': 'Турлар беті',
     'home.empty': 'Бұл сүзгі бойынша тур табылмады.',
     'home.loading': 'Маршруттар жүктелуде...',
     'home.from': 'Бағасы',
@@ -215,7 +223,11 @@ const translations: Record<AppLanguage, Dictionary> = {
     'home.details': 'Толығырақ',
     'home.regions.all': 'Барлық аймақтар',
     'home.regions.almaty': 'Алматы облысы',
+    'home.regions.zhetysu': 'Жетісу облысы',
     'home.regions.akmola': 'Ақмола облысы',
+    'home.regions.pavlodar': 'Павлодар облысы',
+    'home.regions.eastKazakhstan': 'Шығыс Қазақстан облысы',
+    'home.regions.kyzylorda': 'Қызылорда облысы',
     'home.regions.turkestan': 'Түркістан облысы',
     'home.regions.mangystau': 'Маңғыстау облысы',
     'home.seasons.all': 'Кез келген маусым',
@@ -377,6 +389,8 @@ const translations: Record<AppLanguage, Dictionary> = {
     'home.reset': 'Reset filters',
     'home.refresh': 'Refresh list',
     'home.resultCount': 'Tours found',
+    'home.carousel.navigation': 'Tour pages',
+    'home.carousel.page': 'Tour page',
     'home.empty': 'No tours match the current filters.',
     'home.loading': 'Loading routes...',
     'home.from': 'from',
@@ -385,7 +399,11 @@ const translations: Record<AppLanguage, Dictionary> = {
     'home.details': 'Open details',
     'home.regions.all': 'All regions',
     'home.regions.almaty': 'Almaty region',
+    'home.regions.zhetysu': 'Jetisu region',
     'home.regions.akmola': 'Akmola region',
+    'home.regions.pavlodar': 'Pavlodar region',
+    'home.regions.eastKazakhstan': 'East Kazakhstan region',
+    'home.regions.kyzylorda': 'Kyzylorda region',
     'home.regions.turkestan': 'Turkestan region',
     'home.regions.mangystau': 'Mangystau region',
     'home.seasons.all': 'Any season',
@@ -697,8 +715,11 @@ export class I18nService {
     return active[key] ?? activeAdmin[key] ?? translations.ru[key] ?? adminTranslations.ru[key] ?? key;
   }
 
-  localize(value: LocalizedText): string {
-    return value[this.currentLanguage()] || value.ru || value.en;
+  localize(value: LocalizedText | string): string {
+    if (typeof value === 'string') {
+      return value;
+    }
+    return value[this.currentLanguage()] ?? value.ru ?? value.en;
   }
 
   formatNumber(value: number | string): string {

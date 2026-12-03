@@ -6,6 +6,7 @@ import { API_BASE_URL } from './core/app.constants';
 import {
   AdminTourOverview,
   AdminUserOverview,
+  AppLanguage,
   Booking,
   BookingRequest,
   ContactRequest,
@@ -20,8 +21,8 @@ import {
 export class ToursService {
   private readonly http = inject(HttpClient);
 
-  getTours(filters: TourFilters): Observable<Tour[]> {
-    let params = new HttpParams();
+  getTours(filters: TourFilters, language: AppLanguage): Observable<Tour[]> {
+    let params = new HttpParams().set('language', language);
 
     if (filters.search.trim()) {
       params = params.set('search', filters.search.trim());

@@ -36,7 +36,7 @@ export interface Tour {
   price: number;
   rating: number;
   popular: boolean;
-  heroLabel: LocalizedText;
+  heroLabel: LocalizedText | string;
   imageUrl: string;
   imageAlt: LocalizedText;
   photoAttribution: PhotoAttribution;

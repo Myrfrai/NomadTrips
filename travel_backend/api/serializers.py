@@ -12,11 +12,169 @@ def localize(value: str):
     return {"ru": value, "kz": value, "en": value}
 
 
+# The tour table currently stores one source-language value per field. Keep
+# translations for the bundled tours here so the API can return the localized
+# shape expected by the Angular client without changing the database schema.
+TOUR_TRANSLATIONS = {
+    "bozzhyra-expedition": {
+        "title": ("Экспедиция в Бозжыру", "Бозжыраға экспедиция", "Bozzhyra Expedition"),
+        "summary": (
+            "Джип-маршрут по Мангистау со скальными панорамами и ночёвкой в лагере.",
+            "Жартас панорамалары мен түнгі лагері бар Маңғыстау джип-маршруты.",
+            "Jeep route across Mangystau with cliff panoramas and an overnight camp.",
+        ),
+        "duration": ("3 дня / 2 ночи", "3 күн / 2 түн", "3 days / 2 nights"),
+        "departure": ("Актау", "Ақтау", "Aktau"),
+        "hero": ("Пустынный маршрут", "Шөл бағыты", "Desert Drive"),
+    },
+    "burabay-lakes-weekend": {
+        "title": ("Выходные на озёрах Бурабая", "Бурабай көлдеріндегі демалыс", "Burabay Lakes Weekend"),
+        "summary": (
+            "Спокойная однодневная поездка из Астаны: прогулки по лесу и виды на озёра.",
+            "Астанадан бір күндік жайлы сапар: орман ішінде серуен және көл көріністері.",
+            "A relaxed day trip from Astana with forest walks and lake views.",
+        ),
+        "duration": ("1 день", "1 күн", "1 day"),
+        "departure": ("Астана", "Астана", "Astana"),
+        "hero": ("Выходные у озера", "Көлдегі демалыс", "Lake Weekend"),
+    },
+    "charyn-canyon-classic": {
+        "title": ("Классический Чарынский каньон", "Шарын шатқалының классикалық бағыты", "Charyn Canyon Classic"),
+        "summary": (
+            "Маршрут выходного дня по Долине замков и смотровым площадкам каньона рядом с Алматы.",
+            "Алматы маңындағы қамалдар аңғары мен шатқалдың шолу алаңдарын қамтитын демалыс күнгі сапар.",
+            "Weekend route through the Valley of Castles and canyon viewpoints near Almaty.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Алматы", "Алматы", "Almaty"),
+        "hero": ("Каньон приключений", "Шатқалға саяхат", "Canyon Escape"),
+    },
+    "turkestan-heritage-route": {
+        "title": ("Исторический маршрут по Туркестану", "Түркістанның тарихи бағыты", "Turkestan Heritage Route"),
+        "summary": (
+            "Культурный маршрут вокруг мавзолея Яссауи и старого города.",
+            "Ясауи кесенесі мен ескі қаланы қамтитын мәдени бағыт.",
+            "Cultural itinerary around the Yasawi mausoleum and the old city.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Шымкент", "Шымкент", "Shymkent"),
+        "hero": ("Маршрут наследия", "Мұра бағыты", "Heritage Route"),
+    },
+    "kolsai-kaindy-lakes": {
+        "title": ("Озёра Кольсай и Каинды", "Көлсай және Қайыңды көлдері", "Kolsai and Kaindy Lakes"),
+        "summary": (
+            "Поездка в горы к озёрам Кольсай и затопленному еловому лесу на озере Каинды.",
+            "Көлсай көлдеріне және Қайыңды көліндегі су астындағы шыршалы орманға таулы сапар.",
+            "A mountain escape to Kolsai's alpine lakes and the sunken spruce forest of Kaindy.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Алматы", "Алматы", "Almaty"),
+        "hero": ("Горные озёра", "Тау көлдері", "Alpine Lakes"),
+    },
+    "altyn-emel-singing-dunes": {
+        "title": ("Поющие барханы Алтын-Эмеля", "Алтын-Емелдің Әнші құмы", "Altyn-Emel Singing Dunes"),
+        "summary": (
+            "Поющие барханы, меловые горы Актау и бескрайние степи национального парка Алтын-Эмель.",
+            "Әнші құм, Ақтау борлы таулары және Алтын-Емел ұлттық паркінің кең даласы.",
+            "Explore the Singing Dune, the chalk-colored Aktau Mountains, and the wide steppe of Altyn-Emel.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Алматы", "Алматы", "Almaty"),
+        "hero": ("Поющие барханы", "Әнші құм", "Singing Dunes"),
+    },
+    "aksu-zhabagly-wildlife": {
+        "title": ("Тропы заповедника Аксу-Жабаглы", "Ақсу-Жабағылы қорығының соқпақтары", "Aksu-Zhabagly Nature Trails"),
+        "summary": (
+            "Прогулки по цветущим горным тропам старейшего природного заповедника Казахстана.",
+            "Қазақстандағы ең көне табиғи қорықтың гүлге толы тау соқпақтарымен серуен.",
+            "Walk flower-rich mountain trails and explore the landscapes of Kazakhstan's oldest nature reserve.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Шымкент", "Шымкент", "Shymkent"),
+        "hero": ("Горные тропы", "Тау соқпақтары", "Wild Mountain Trails"),
+    },
+    "katon-karagay-altai": {
+        "title": ("Катон-Карагай и Алтай", "Қатонқарағай мен Алтай", "Katon-Karagay and the Altai"),
+        "summary": (
+            "Путешествие по Алтаю через кедровые леса и высокогорные долины к району Рахмановских ключей.",
+            "Самырсын ормандары мен биік тау аңғарлары арқылы Рахман қайнары маңына дейінгі Алтай сапары.",
+            "A remote Altai journey through cedar forests, high valleys, and the scenic Rakhmanov Springs area.",
+        ),
+        "duration": ("4 дня / 3 ночи", "4 күн / 3 түн", "4 days / 3 nights"),
+        "departure": ("Өскемен", "Өскемен", "Oskemen"),
+        "hero": ("Алтайское путешествие", "Алтайға саяхат", "Altai Escape"),
+    },
+    "bayanaul-lakes-and-rocks": {
+        "title": ("Озёра и скалы Баянаула", "Баянауыл көлдері мен жартастары", "Bayanaul Lakes and Rock Formations"),
+        "summary": (
+            "Озеро Жасыбай, сосновые холмы и необычные гранитные скалы национального парка Баянаул.",
+            "Жасыбай көлі, қарағайлы төбелер және Баянауыл ұлттық паркінің ерекше гранит жартастары.",
+            "Discover Zhasybay Lake, pine-covered hills, and the unusual granite formations of Bayanaul.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Павлодар", "Павлодар", "Pavlodar"),
+        "hero": ("Гранитные горы", "Гранитті таулар", "Granite Highlands"),
+    },
+    "alakol-lakeside-retreat": {
+        "title": ("Отдых на озере Алаколь", "Алакөл жағасындағы демалыс", "Alakol Lakeside Retreat"),
+        "summary": (
+            "Отдых на берегу Алаколя: просторные виды на воду, тихие пляжи и прогулки на закате.",
+            "Алакөл жағасындағы демалыс: кең су көрінісі, тыныш жағажайлар және күн батардағы серуен.",
+            "Slow down on the shores of Alakol with open-water views, quiet beaches, and sunset walks.",
+        ),
+        "duration": ("3 дня / 2 ночи", "3 күн / 2 түн", "3 days / 2 nights"),
+        "departure": ("Талдыкорган", "Талдықорған", "Taldykorgan"),
+        "hero": ("Голубой горизонт", "Көкжиек көлі", "Blue Horizon"),
+    },
+    "aral-sea-heritage": {
+        "title": ("Аральское море и Барсакельмес", "Арал теңізі мен Барсакелмес", "Aral Sea and Barsakelmes"),
+        "summary": (
+            "Знакомство с Аральском и меняющимся Аральским морем, а также поездка с гидом в район Барсакельмес.",
+            "Арал қаласы мен өзгеріп жатқан Арал теңізімен танысып, гидпен Барсакелмес өңіріне бару.",
+            "Explore Aralsk and the changing Aral Sea, with a guided visit to the Barsakelmes area.",
+        ),
+        "duration": ("3 дня / 2 ночи", "3 күн / 2 түн", "3 days / 2 nights"),
+        "departure": ("Кызылорда", "Қызылорда", "Kyzylorda"),
+        "hero": ("Истории Арала", "Арал тарихы", "Stories of the Aral"),
+    },
+    "korgalzhyn-flamingo-wetlands": {
+        "title": ("Фламинго и водно-болотные угодья Коргалжына", "Қорғалжын көлдері мен қоқиқаздар", "Korgalzhyn Flamingo Wetlands"),
+        "summary": (
+            "Наблюдение за птицами у озёр и камышовых зарослей Коргалжына, особенно во время сезонных перелётов.",
+            "Қорғалжын көлдері мен қамысты алқаптарында, әсіресе құстардың маусымдық көші кезінде бақылау сапары.",
+            "A birdwatching trip to the lakes and reed beds of the Korgalzhyn wetlands, especially lively in migration season.",
+        ),
+        "duration": ("1 день", "1 күн", "1 day"),
+        "departure": ("Астана", "Астана", "Astana"),
+        "hero": ("Край фламинго", "Қоқиқаздар мекені", "Flamingo Country"),
+    },
+}
+
+
+def localized_tour_value(tour, field: str, fallback: str):
+    translations = tour.translations or {}
+    values = translations.get(field, {}) if isinstance(translations, dict) else {}
+    if not isinstance(values, dict):
+        values = {}
+    static_field = "hero" if field == "heroLabel" else field
+    static_translations = TOUR_TRANSLATIONS.get(tour.slug, {}).get(static_field)
+    return {
+        language: values.get(language)
+        or (static_translations[LANGUAGES.index(language)] if static_translations else None)
+        or fallback
+        for language in LANGUAGES
+    }
+
+
 REGION_NAMES = {
     "almaty": {"ru": "Алматинская область", "kz": "Алматы облысы", "en": "Almaty region"},
     "akmola": {"ru": "Акмолинская область", "kz": "Ақмола облысы", "en": "Akmola region"},
     "mangystau": {"ru": "Мангистауская область", "kz": "Маңғыстау облысы", "en": "Mangystau region"},
     "turkestan": {"ru": "Туркестанская область", "kz": "Түркістан облысы", "en": "Turkestan region"},
+    "zhetysu": {"ru": "Область Жетісу", "kz": "Жетісу облысы", "en": "Jetisu region"},
+    "east-kazakhstan": {"ru": "Восточно-Казахстанская область", "kz": "Шығыс Қазақстан облысы", "en": "East Kazakhstan region"},
+    "pavlodar": {"ru": "Павлодарская область", "kz": "Павлодар облысы", "en": "Pavlodar region"},
+    "kyzylorda": {"ru": "Кызылординская область", "kz": "Қызылорда облысы", "en": "Kyzylorda region"},
 }
 
 SEASON_NAMES = {
@@ -146,7 +304,7 @@ class TourSerializer(serializers.ModelSerializer):
             "price": float(data["price"]),
             "rating": data["rating"],
             "popular": data["popular"],
-            "heroLabel": translated_field(instance, "heroLabel", instance.hero_label),
+            "heroLabel": self.get_heroLabel(instance),
             "imageUrl": data["image_url"],
             "imageAlt": data["imageAlt"],
             "photoAttribution": data["photoAttribution"],
@@ -155,10 +313,10 @@ class TourSerializer(serializers.ModelSerializer):
         }
 
     def get_name(self, obj):
-        return translated_field(obj, "title", obj.title)
+        return localized_tour_value(obj, "title", obj.title)
 
     def get_summaryLocalized(self, obj):
-        return translated_field(obj, "summary", obj.summary or obj.title)
+        return localized_tour_value(obj, "summary", obj.summary or obj.title)
 
     def get_region(self, obj):
         return REGION_NAMES.get(obj.region_key, localize(obj.destination.name))
@@ -167,13 +325,16 @@ class TourSerializer(serializers.ModelSerializer):
         return SEASON_NAMES.get(obj.season_key, localize(obj.season_key))
 
     def get_duration(self, obj):
-        return translated_field(obj, "duration", obj.duration_text)
+        return localized_tour_value(obj, "duration", obj.duration_text)
 
     def get_departure(self, obj):
-        return translated_field(obj, "departure", obj.departure_city)
+        return localized_tour_value(obj, "departure", obj.departure_city)
 
     def get_imageAlt(self, obj):
         return self.get_name(obj)
+
+    def get_heroLabel(self, obj):
+        return localized_tour_value(obj, "heroLabel", obj.hero_label)
 
     def get_photoAttribution(self, obj):
         return photo_credit(obj.slug)
@@ -319,7 +480,7 @@ class BookingSerializer(serializers.ModelSerializer):
         ]
 
     def get_tourName(self, obj):
-        return translated_field(obj.tour, "title", obj.tour.title)
+        return localized_tour_value(obj.tour, "title", obj.tour.title)
 
 
 class BookingCreateSerializer(serializers.Serializer):

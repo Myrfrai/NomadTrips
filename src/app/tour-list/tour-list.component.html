@@ -16,7 +16,11 @@
       <select name="region" [(ngModel)]="filters.region">
         <option value="">{{ i18n.t('home.regions.all') }}</option>
         <option value="almaty">{{ i18n.t('home.regions.almaty') }}</option>
+        <option value="zhetysu">{{ i18n.t('home.regions.zhetysu') }}</option>
         <option value="akmola">{{ i18n.t('home.regions.akmola') }}</option>
+        <option value="pavlodar">{{ i18n.t('home.regions.pavlodar') }}</option>
+        <option value="east-kazakhstan">{{ i18n.t('home.regions.eastKazakhstan') }}</option>
+        <option value="kyzylorda">{{ i18n.t('home.regions.kyzylorda') }}</option>
         <option value="turkestan">{{ i18n.t('home.regions.turkestan') }}</option>
         <option value="mangystau">{{ i18n.t('home.regions.mangystau') }}</option>
       </select>
@@ -63,52 +67,69 @@
       <p class="section-text">{{ i18n.t('home.loading') }}</p>
     </div>
   } @else if (tours().length) {
-    <div class="tour-grid">
-      @for (tour of tours(); track tour.id) {
-        <article class="tour-card section-card">
-          <a class="card-media-link" [routerLink]="['/tour', tour.id]">
-            <div class="card-media">
-              <img [src]="tour.imageUrl" [alt]="i18n.localize(tour.imageAlt)" loading="lazy" />
-              <div class="card-banner">{{ i18n.localize(tour.heroLabel) }}</div>
-            </div>
-          </a>
-          <div class="card-body">
-            <div class="card-head">
-              <div>
-                <h3>{{ i18n.localize(tour.name) }}</h3>
-                <p>{{ i18n.localize(tour.region) }}</p>
+    <div class="tour-carousel">
+      <div class="tour-grid">
+        @for (tour of visibleTours(); track tour.id) {
+          <article class="tour-card section-card">
+            <a class="card-media-link" [routerLink]="['/tour', tour.id]">
+              <div class="card-media">
+                <img [src]="tour.imageUrl" [alt]="i18n.localize(tour.imageAlt)" loading="lazy" />
+                <div class="card-banner">{{ i18n.localize(tour.heroLabel) }}</div>
               </div>
-              <span class="rating">★ {{ tour.rating }}</span>
+            </a>
+            <div class="card-body">
+              <div class="card-head">
+                <div>
+                  <h3>{{ i18n.localize(tour.name) }}</h3>
+                  <p>{{ i18n.localize(tour.region) }}</p>
+                </div>
+                <span class="rating">★ {{ tour.rating }}</span>
+              </div>
+
+              <p class="section-text">{{ i18n.localize(tour.summary) }}</p>
+
+              @if (tour.photoAttribution.author) {
+                <p class="credit-line">
+                  {{ i18n.t('shared.photo') }}:
+                  <a [href]="tour.photoAttribution.sourceUrl" target="_blank" rel="noreferrer">
+                    {{ tour.photoAttribution.author }}
+                  </a>
+                  ·
+                  <a [href]="tour.photoAttribution.licenseUrl" target="_blank" rel="noreferrer">
+                    {{ tour.photoAttribution.licenseLabel }}
+                  </a>
+                </p>
+              }
+
+              <div class="meta-grid">
+                <span>{{ i18n.t('home.duration') }}: {{ i18n.localize(tour.duration) }}</span>
+                <span>{{ i18n.t('home.season') }}: {{ i18n.localize(tour.season) }}</span>
+              </div>
+
+              <div class="card-footer">
+                <strong>{{ i18n.t('home.from') }} {{ i18n.formatNumber(tour.price) }} ₸</strong>
+                <a class="details-link" [routerLink]="['/tour', tour.id]">{{ i18n.t('home.details') }}</a>
+              </div>
             </div>
-
-            <p class="section-text">{{ i18n.localize(tour.summary) }}</p>
-
-            @if (tour.photoAttribution.author) {
-              <p class="credit-line">
-                {{ i18n.t('shared.photo') }}:
-                <a [href]="tour.photoAttribution.sourceUrl" target="_blank" rel="noreferrer">
-                  {{ tour.photoAttribution.author }}
-                </a>
-                ·
-                <a [href]="tour.photoAttribution.licenseUrl" target="_blank" rel="noreferrer">
-                  {{ tour.photoAttribution.licenseLabel }}
-                </a>
-              </p>
-            }
-
-            <div class="meta-grid">
-              <span>{{ i18n.t('home.duration') }}: {{ i18n.localize(tour.duration) }}</span>
-              <span>{{ i18n.t('home.season') }}: {{ i18n.localize(tour.season) }}</span>
-            </div>
-
-            <div class="card-footer">
-              <strong>{{ i18n.t('home.from') }} {{ i18n.formatNumber(tour.price) }} ₸</strong>
-              <a class="details-link" [routerLink]="['/tour', tour.id]">{{ i18n.t('home.details') }}</a>
-            </div>
-          </div>
-        </article>
-      }
+          </article>
+        }
+      </div>
     </div>
+
+    @if (pageCount() > 1) {
+      <nav class="tour-pagination" [attr.aria-label]="i18n.t('home.carousel.navigation')">
+        @for (pageIndex of pageIndexes(); track pageIndex) {
+          <button
+            class="carousel-dot"
+            [class.active]="currentPage() === pageIndex"
+            [attr.aria-label]="i18n.t('home.carousel.page') + ' ' + (pageIndex + 1)"
+            [attr.aria-current]="currentPage() === pageIndex ? 'page' : null"
+            type="button"
+            (click)="selectPage(pageIndex)"
+          ></button>
+        }
+      </nav>
+    }
   } @else {
     <div class="empty-card section-card">
       <p class="section-text">{{ i18n.t('home.empty') }}</p>
