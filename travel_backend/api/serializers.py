@@ -59,6 +59,94 @@ TOUR_TRANSLATIONS = {
         "departure": ("Шымкент", "Шымкент", "Shymkent"),
         "hero": ("Маршрут наследия", "Мұра бағыты", "Heritage Route"),
     },
+    "kolsai-kaindy-lakes": {
+        "title": ("Озёра Кольсай и Каинды", "Көлсай және Қайыңды көлдері", "Kolsai and Kaindy Lakes"),
+        "summary": (
+            "Поездка в горы к озёрам Кольсай и затопленному еловому лесу на озере Каинды.",
+            "Көлсай көлдеріне және Қайыңды көліндегі су астындағы шыршалы орманға таулы сапар.",
+            "A mountain escape to Kolsai's alpine lakes and the sunken spruce forest of Kaindy.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Алматы", "Алматы", "Almaty"),
+        "hero": ("Горные озёра", "Тау көлдері", "Alpine Lakes"),
+    },
+    "altyn-emel-singing-dunes": {
+        "title": ("Поющие барханы Алтын-Эмеля", "Алтын-Емелдің Әнші құмы", "Altyn-Emel Singing Dunes"),
+        "summary": (
+            "Поющие барханы, меловые горы Актау и бескрайние степи национального парка Алтын-Эмель.",
+            "Әнші құм, Ақтау борлы таулары және Алтын-Емел ұлттық паркінің кең даласы.",
+            "Explore the Singing Dune, the chalk-colored Aktau Mountains, and the wide steppe of Altyn-Emel.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Алматы", "Алматы", "Almaty"),
+        "hero": ("Поющие барханы", "Әнші құм", "Singing Dunes"),
+    },
+    "aksu-zhabagly-wildlife": {
+        "title": ("Тропы заповедника Аксу-Жабаглы", "Ақсу-Жабағылы қорығының соқпақтары", "Aksu-Zhabagly Nature Trails"),
+        "summary": (
+            "Прогулки по цветущим горным тропам старейшего природного заповедника Казахстана.",
+            "Қазақстандағы ең көне табиғи қорықтың гүлге толы тау соқпақтарымен серуен.",
+            "Walk flower-rich mountain trails and explore the landscapes of Kazakhstan's oldest nature reserve.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Шымкент", "Шымкент", "Shymkent"),
+        "hero": ("Горные тропы", "Тау соқпақтары", "Wild Mountain Trails"),
+    },
+    "katon-karagay-altai": {
+        "title": ("Катон-Карагай и Алтай", "Қатонқарағай мен Алтай", "Katon-Karagay and the Altai"),
+        "summary": (
+            "Путешествие по Алтаю через кедровые леса и высокогорные долины к району Рахмановских ключей.",
+            "Самырсын ормандары мен биік тау аңғарлары арқылы Рахман қайнары маңына дейінгі Алтай сапары.",
+            "A remote Altai journey through cedar forests, high valleys, and the scenic Rakhmanov Springs area.",
+        ),
+        "duration": ("4 дня / 3 ночи", "4 күн / 3 түн", "4 days / 3 nights"),
+        "departure": ("Өскемен", "Өскемен", "Oskemen"),
+        "hero": ("Алтайское путешествие", "Алтайға саяхат", "Altai Escape"),
+    },
+    "bayanaul-lakes-and-rocks": {
+        "title": ("Озёра и скалы Баянаула", "Баянауыл көлдері мен жартастары", "Bayanaul Lakes and Rock Formations"),
+        "summary": (
+            "Озеро Жасыбай, сосновые холмы и необычные гранитные скалы национального парка Баянаул.",
+            "Жасыбай көлі, қарағайлы төбелер және Баянауыл ұлттық паркінің ерекше гранит жартастары.",
+            "Discover Zhasybay Lake, pine-covered hills, and the unusual granite formations of Bayanaul.",
+        ),
+        "duration": ("2 дня / 1 ночь", "2 күн / 1 түн", "2 days / 1 night"),
+        "departure": ("Павлодар", "Павлодар", "Pavlodar"),
+        "hero": ("Гранитные горы", "Гранитті таулар", "Granite Highlands"),
+    },
+    "alakol-lakeside-retreat": {
+        "title": ("Отдых на озере Алаколь", "Алакөл жағасындағы демалыс", "Alakol Lakeside Retreat"),
+        "summary": (
+            "Отдых на берегу Алаколя: просторные виды на воду, тихие пляжи и прогулки на закате.",
+            "Алакөл жағасындағы демалыс: кең су көрінісі, тыныш жағажайлар және күн батардағы серуен.",
+            "Slow down on the shores of Alakol with open-water views, quiet beaches, and sunset walks.",
+        ),
+        "duration": ("3 дня / 2 ночи", "3 күн / 2 түн", "3 days / 2 nights"),
+        "departure": ("Талдыкорган", "Талдықорған", "Taldykorgan"),
+        "hero": ("Голубой горизонт", "Көкжиек көлі", "Blue Horizon"),
+    },
+    "aral-sea-heritage": {
+        "title": ("Аральское море и Барсакельмес", "Арал теңізі мен Барсакелмес", "Aral Sea and Barsakelmes"),
+        "summary": (
+            "Знакомство с Аральском и меняющимся Аральским морем, а также поездка с гидом в район Барсакельмес.",
+            "Арал қаласы мен өзгеріп жатқан Арал теңізімен танысып, гидпен Барсакелмес өңіріне бару.",
+            "Explore Aralsk and the changing Aral Sea, with a guided visit to the Barsakelmes area.",
+        ),
+        "duration": ("3 дня / 2 ночи", "3 күн / 2 түн", "3 days / 2 nights"),
+        "departure": ("Кызылорда", "Қызылорда", "Kyzylorda"),
+        "hero": ("Истории Арала", "Арал тарихы", "Stories of the Aral"),
+    },
+    "korgalzhyn-flamingo-wetlands": {
+        "title": ("Фламинго и водно-болотные угодья Коргалжына", "Қорғалжын көлдері мен қоқиқаздар", "Korgalzhyn Flamingo Wetlands"),
+        "summary": (
+            "Наблюдение за птицами у озёр и камышовых зарослей Коргалжына, особенно во время сезонных перелётов.",
+            "Қорғалжын көлдері мен қамысты алқаптарында, әсіресе құстардың маусымдық көші кезінде бақылау сапары.",
+            "A birdwatching trip to the lakes and reed beds of the Korgalzhyn wetlands, especially lively in migration season.",
+        ),
+        "duration": ("1 день", "1 күн", "1 day"),
+        "departure": ("Астана", "Астана", "Astana"),
+        "hero": ("Край фламинго", "Қоқиқаздар мекені", "Flamingo Country"),
+    },
 }
 
 
@@ -74,6 +162,10 @@ REGION_NAMES = {
     "akmola": {"ru": "Акмолинская область", "kz": "Ақмола облысы", "en": "Akmola region"},
     "mangystau": {"ru": "Мангистауская область", "kz": "Маңғыстау облысы", "en": "Mangystau region"},
     "turkestan": {"ru": "Туркестанская область", "kz": "Түркістан облысы", "en": "Turkestan region"},
+    "zhetysu": {"ru": "Область Жетісу", "kz": "Жетісу облысы", "en": "Jetisu region"},
+    "east-kazakhstan": {"ru": "Восточно-Казахстанская область", "kz": "Шығыс Қазақстан облысы", "en": "East Kazakhstan region"},
+    "pavlodar": {"ru": "Павлодарская область", "kz": "Павлодар облысы", "en": "Pavlodar region"},
+    "kyzylorda": {"ru": "Кызылординская область", "kz": "Қызылорда облысы", "en": "Kyzylorda region"},
 }
 
 SEASON_NAMES = {

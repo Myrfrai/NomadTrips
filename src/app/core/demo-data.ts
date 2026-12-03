@@ -102,7 +102,7 @@ export const DEMO_TOURS: Tour[] = [
     rating: 4.7,
     popular: true,
     heroLabel: 'Lake Weekend',
-    imageUrl: '/images/tours/burabay-lake.jpg',
+    imageUrl: '/images/tours/burabay-lake.png',
     imageAlt: localized('Озеро Бурабай', 'Бурабай көлі', 'Burabay Lake'),
     photoAttribution: photo(
       'alexandrorodrigez',
@@ -220,7 +220,7 @@ export const DEMO_TOURS: Tour[] = [
     rating: 4.9,
     popular: true,
     heroLabel: 'Alpine Lakes',
-    imageUrl: '/images/tours/kolsai-lakes.jpg',
+    imageUrl: '/images/tours/kolsai-lakes.png',
     imageAlt: localized('Кольсайские озёра', 'Көлсай көлдері', 'Kolsai Lakes'),
     photoAttribution: photo(
       'Dimash Kenesbek',
