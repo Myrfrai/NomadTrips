@@ -119,7 +119,7 @@ function filterTours(url: URL): Tour[] {
   return DEMO_TOURS.filter((tour) => {
     const matchesSearch =
       !search ||
-      [tour.name.ru, tour.name.kz, tour.name.en, tour.summary.ru, tour.summary.en]
+      [tour.name.ru, tour.name.kz, tour.name.en, tour.summary.ru, tour.summary.kz, tour.summary.en]
         .join(' ')
         .toLowerCase()
         .includes(search);

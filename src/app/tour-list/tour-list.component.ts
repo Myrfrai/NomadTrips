@@ -83,7 +83,7 @@ export class TourListComponent implements OnInit, OnDestroy {
     this.errorKey.set('');
     this.errorText.set('');
 
-    this.toursService.getTours(this.filters).subscribe({
+    this.toursService.getTours(this.filters, this.i18n.lang()).subscribe({
       next: (tours) => {
         this.tours.set(tours);
         this.currentPage.set(Math.min(this.currentPage(), Math.max(this.pageCount() - 1, 0)));

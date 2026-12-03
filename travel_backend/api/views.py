@@ -21,6 +21,9 @@ from .serializers import (
     LoginSerializer,
     LogoutSerializer,
     RegisterSerializer,
+    REGION_NAMES,
+    SEASON_NAMES,
+    TOUR_TRANSLATIONS,
     TourSerializer,
     TourWriteSerializer,
     user_to_profile,
@@ -101,12 +104,33 @@ class TourListCreateAPIView(APIView):
         tours = Tour.objects.select_related("destination", "owner").filter(is_published=True).order_by("-created_at")
 
         search = (request.query_params.get("search") or "").strip()
+        language = (request.query_params.get("language") or "en").strip().lower()
+        if language not in {"ru", "kz", "en"}:
+            language = "en"
         region = (request.query_params.get("region") or "").strip().lower()
         season = (request.query_params.get("season") or "").strip().lower()
         max_price = request.query_params.get("maxPrice")
 
         if search:
             for term in search.split():
+                folded_term = term.casefold()
+                locale_index = {"ru": 0, "kz": 1, "en": 2}[language]
+                translated_slugs = [
+                    slug
+                    for slug, fields in TOUR_TRANSLATIONS.items()
+                    if any(
+                        folded_term in values[locale_index].casefold()
+                        for values in fields.values()
+                    )
+                ]
+                translated_regions = [
+                    key for key, names in REGION_NAMES.items()
+                    if folded_term in names[language].casefold()
+                ]
+                translated_seasons = [
+                    key for key, names in SEASON_NAMES.items()
+                    if folded_term in names[language].casefold()
+                ]
                 tours = tours.filter(
                     Q(title__icontains=term)
                     | Q(summary__icontains=term)
@@ -115,6 +139,10 @@ class TourListCreateAPIView(APIView):
                     | Q(departure_city__icontains=term)
                     | Q(region_key__icontains=term)
                     | Q(hero_label__icontains=term)
+                    | Q(duration_text__icontains=term)
+                    | Q(slug__in=translated_slugs)
+                    | Q(region_key__in=translated_regions)
+                    | Q(season_key__in=translated_seasons)
                 )
         if region:
             tours = tours.filter(region_key=region)
