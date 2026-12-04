@@ -36,9 +36,10 @@ EMAIL_PROVIDER=emailjs
 EMAILJS_SERVICE_ID=service_xxxxxxx
 EMAILJS_TEMPLATE_ID=template_xxxxxxx
 EMAILJS_PUBLIC_KEY=your_public_key
+EMAILJS_PRIVATE_KEY=your_private_key
 ```
 
-Create the EmailJS template with `To Email: {{to_email}}`, subject `{{subject}}`, and body containing `{{message}}` or `{{verification_code}}`. EmailJS connects to Gmail through OAuth, so no Gmail SMTP password or custom domain is needed. ([EmailJS setup](https://www.emailjs.com/docs/tutorial/adding-email-service/))
+Create the EmailJS template with `To Email: {{to_email}}`, subject `{{subject}}`, and body containing `{{message}}` or `{{verification_code}}`. Because Django calls the EmailJS REST API server-side, enable server-side API access and add the account Private Key. EmailJS connects to Gmail through OAuth, so no Gmail SMTP password or custom domain is needed. ([EmailJS setup](https://www.emailjs.com/docs/tutorial/adding-email-service/))
 
 Brevo and Resend are also supported as alternative providers.
 

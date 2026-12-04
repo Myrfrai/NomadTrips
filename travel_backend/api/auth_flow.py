@@ -104,12 +104,18 @@ def _send_brevo(*, subject, body, recipient):
 def _send_emailjs(*, subject, body, recipient, code, purpose):
     from django.conf import settings
 
-    if not all((settings.EMAILJS_SERVICE_ID, settings.EMAILJS_TEMPLATE_ID, settings.EMAILJS_PUBLIC_KEY)):
-        raise RuntimeError("EmailJS service, template, and public key are required")
+    if not all((
+        settings.EMAILJS_SERVICE_ID,
+        settings.EMAILJS_TEMPLATE_ID,
+        settings.EMAILJS_PUBLIC_KEY,
+        settings.EMAILJS_PRIVATE_KEY,
+    )):
+        raise RuntimeError("EmailJS service, template, public key, and private key are required")
     payload = json.dumps({
         "service_id": settings.EMAILJS_SERVICE_ID,
         "template_id": settings.EMAILJS_TEMPLATE_ID,
         "user_id": settings.EMAILJS_PUBLIC_KEY,
+        "accessToken": settings.EMAILJS_PRIVATE_KEY,
         "template_params": {
             "to_email": recipient,
             "subject": subject,
