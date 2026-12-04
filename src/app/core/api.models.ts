@@ -98,6 +98,11 @@ export interface UserProfile {
   name: string;
   email: string;
   role: 'traveler' | 'manager';
+  phone?: string;
+  city?: string;
+  bio?: string;
+  avatarUrl?: string;
+  joinedAt?: string;
 }
 
 export interface LoginCredentials {
@@ -113,6 +118,21 @@ export interface AuthResponse {
   access: string;
   refresh: string;
   user: UserProfile;
+}
+
+export interface AuthChallenge {
+  challengeId: string;
+  maskedEmail: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+  developmentEmail: boolean;
+}
+
+export interface ProfileUpdate {
+  name: string;
+  phone: string;
+  city: string;
+  bio: string;
 }
 
 export interface TourWritePayload {

@@ -1,5 +1,45 @@
 from django.conf import settings
 from django.db import models
+from uuid import uuid4
+from pathlib import Path
+
+
+def avatar_upload_path(instance, filename):
+	extension = Path(filename).suffix.lower()
+	return f"avatars/{uuid4().hex}{extension}"
+
+
+class AccountProfile(models.Model):
+	user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="account_profile")
+	phone = models.CharField(max_length=30, blank=True)
+	city = models.CharField(max_length=100, blank=True)
+	bio = models.TextField(blank=True)
+	avatar = models.ImageField(upload_to=avatar_upload_path, blank=True)
+
+	def __str__(self):
+		return f"Profile for {self.user_id}"
+
+
+class EmailChallenge(models.Model):
+	PURPOSE_LOGIN = "login"
+	PURPOSE_REGISTER = "register"
+	PURPOSE_CHOICES = [(PURPOSE_LOGIN, "Login"), (PURPOSE_REGISTER, "Register")]
+
+	id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+	email = models.EmailField(db_index=True)
+	purpose = models.CharField(max_length=8, choices=PURPOSE_CHOICES)
+	user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE)
+	pending_name = models.CharField(max_length=150, blank=True)
+	pending_password_hash = models.CharField(max_length=128, blank=True)
+	code_hash = models.CharField(max_length=128)
+	expires_at = models.DateTimeField()
+	sent_at = models.DateTimeField()
+	attempts = models.PositiveSmallIntegerField(default=0)
+	resend_count = models.PositiveSmallIntegerField(default=0)
+	used_at = models.DateTimeField(null=True, blank=True)
+
+	def __str__(self):
+		return f"{self.purpose} code for {self.email}"
 
 
 class TourManager(models.Manager):

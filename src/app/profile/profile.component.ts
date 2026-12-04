@@ -11,6 +11,7 @@ import {
   Booking,
   Destination,
   LocalizedText,
+  ProfileUpdate,
   TourTranslations,
   TourWritePayload
 } from '../core/api.models';
@@ -84,6 +85,10 @@ export class ProfileComponent implements OnInit {
   );
   readonly success = signal('');
   readonly activeBookingId = signal<number | null>(null);
+  readonly profileSaving = signal(false);
+  readonly avatarUploading = signal(false);
+  readonly profileErrorKey = signal('');
+  readonly profileNoticeKey = signal('');
   readonly isAdmin = computed(() => this.auth.user()?.role === 'manager');
   readonly editorLanguages = [
     { code: 'ru', label: 'Русский' },
@@ -92,6 +97,12 @@ export class ProfileComponent implements OnInit {
   ] as const;
 
   tourForm = createTourForm();
+  profileForm: ProfileUpdate = {
+    name: this.auth.user()?.name ?? '',
+    phone: this.auth.user()?.phone ?? '',
+    city: this.auth.user()?.city ?? '',
+    bio: this.auth.user()?.bio ?? ''
+  };
 
   ngOnInit(): void {
     this.refreshDashboard();
@@ -103,7 +114,9 @@ export class ProfileComponent implements OnInit {
     this.errorText.set('');
     this.success.set('');
 
-    this.auth.loadProfile().pipe(catchError(() => of(this.auth.user()))).subscribe();
+    this.auth.loadProfile().pipe(catchError(() => of(this.auth.user()))).subscribe((user) => {
+      if (user) this.syncProfileForm(user);
+    });
 
     const request = this.isAdmin()
       ? forkJoin({
@@ -302,6 +315,71 @@ export class ProfileComponent implements OnInit {
   resetTourForm(): void {
     this.tourForm = {
       ...createTourForm()
+    };
+  }
+
+  saveProfile(): void {
+    this.profileSaving.set(true);
+    this.profileErrorKey.set('');
+    this.profileNoticeKey.set('');
+    this.auth.updateProfile(this.profileForm).subscribe({
+      next: (user) => {
+        this.syncProfileForm(user);
+        this.profileNoticeKey.set('profile.saved');
+        this.profileSaving.set(false);
+      },
+      error: (error) => {
+        this.profileErrorKey.set(getErrorKey(error));
+        this.profileSaving.set(false);
+      }
+    });
+  }
+
+  onAvatarSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      this.profileErrorKey.set('profile.invalidAvatar');
+      return;
+    }
+    this.avatarUploading.set(true);
+    this.profileErrorKey.set('');
+    this.profileNoticeKey.set('');
+    this.auth.uploadAvatar(file).subscribe({
+      next: () => {
+        this.profileNoticeKey.set('profile.avatarSaved');
+        this.avatarUploading.set(false);
+      },
+      error: (error) => {
+        this.profileErrorKey.set(getErrorKey(error));
+        this.avatarUploading.set(false);
+      }
+    });
+  }
+
+  removeAvatar(): void {
+    this.avatarUploading.set(true);
+    this.profileErrorKey.set('');
+    this.auth.removeAvatar().subscribe({
+      next: () => {
+        this.profileNoticeKey.set('profile.avatarRemoved');
+        this.avatarUploading.set(false);
+      },
+      error: (error) => {
+        this.profileErrorKey.set(getErrorKey(error));
+        this.avatarUploading.set(false);
+      }
+    });
+  }
+
+  private syncProfileForm(user: { name: string; phone?: string; city?: string; bio?: string }): void {
+    this.profileForm = {
+      name: user.name,
+      phone: user.phone ?? '',
+      city: user.city ?? '',
+      bio: user.bio ?? ''
     };
   }
 }

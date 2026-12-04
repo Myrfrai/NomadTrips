@@ -6,9 +6,37 @@
 
 <section class="profile-layout">
   <aside class="profile-card section-card">
+    <div class="profile-avatar">
+      @if (auth.user()?.avatarUrl) {
+        <img [src]="auth.user()?.avatarUrl" [alt]="i18n.t('profile.avatarAlt')" />
+      } @else {
+        <span>{{ (auth.user()?.name || '?').slice(0, 1).toUpperCase() }}</span>
+      }
+    </div>
     <h2>{{ auth.user()?.name }}</h2>
     <p><strong>{{ i18n.t('footer.email') }}:</strong> {{ auth.user()?.email }}</p>
     <p><strong>{{ i18n.t('profile.userRole') }}:</strong> {{ auth.user()?.role ? i18n.t('role.' + auth.user()?.role) : '' }}</p>
+    <p><strong>{{ i18n.t('profile.joinedAt') }}:</strong> {{ i18n.formatDate(auth.user()?.joinedAt || '') }}</p>
+    <p><strong>{{ i18n.t('profile.bookingsCount') }}:</strong> {{ bookings().length }}</p>
+    <label class="avatar-picker">
+      {{ avatarUploading() ? i18n.t('profile.uploading') : i18n.t('profile.uploadAvatar') }}
+      <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onAvatarSelected($event)" [disabled]="avatarUploading()" />
+    </label>
+    @if (auth.user()?.avatarUrl) {
+      <button class="secondary-btn" type="button" (click)="removeAvatar()" [disabled]="avatarUploading()">{{ i18n.t('profile.removeAvatar') }}</button>
+    }
+    <small>{{ i18n.t('profile.avatarHint') }}</small>
+
+    <form class="field-grid profile-edit" (ngSubmit)="saveProfile()">
+      <h3>{{ i18n.t('profile.detailsTitle') }}</h3>
+      @if (profileErrorKey()) { <p class="error-message" role="alert">{{ i18n.t(profileErrorKey()) }}</p> }
+      @if (profileNoticeKey()) { <p class="status-message" role="status">{{ i18n.t(profileNoticeKey()) }}</p> }
+      <label>{{ i18n.t('login.name') }}<input type="text" name="profileName" [(ngModel)]="profileForm.name" minlength="2" maxlength="150" required /></label>
+      <label>{{ i18n.t('booking.phone') }}<input type="tel" name="profilePhone" [(ngModel)]="profileForm.phone" maxlength="30" /></label>
+      <label>{{ i18n.t('profile.city') }}<input type="text" name="profileCity" [(ngModel)]="profileForm.city" maxlength="100" /></label>
+      <label>{{ i18n.t('profile.bio') }}<textarea name="profileBio" [(ngModel)]="profileForm.bio" rows="3" maxlength="500"></textarea></label>
+      <button class="primary-btn" type="submit" [disabled]="profileSaving()">{{ profileSaving() ? i18n.t('profile.saving') : i18n.t('profile.save') }}</button>
+    </form>
   </aside>
 
   <div class="bookings-column">

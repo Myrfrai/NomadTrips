@@ -1,4 +1,5 @@
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
     AdminToursOverviewAPIView,
@@ -13,6 +14,9 @@ from .views import (
     TourListCreateAPIView,
     TravelAssistantAPIView,
     login_view,
+    verify_code_view,
+    resend_code_view,
+    avatar_view,
     me_view,
     logout_view,
     register_view,
@@ -21,8 +25,12 @@ from .views import (
 urlpatterns = [
     path("auth/login", login_view, name="login"),
     path("auth/register", register_view, name="register"),
+    path("auth/verify-code", verify_code_view, name="verify-code"),
+    path("auth/resend-code", resend_code_view, name="resend-code"),
+    path("auth/refresh", TokenRefreshView.as_view(), name="token-refresh"),
     path("auth/logout", logout_view, name="logout"),
     path("auth/me", me_view, name="me"),
+    path("auth/avatar", avatar_view, name="avatar"),
     path("destinations", DestinationListAPIView.as_view(), name="destination-list"),
     path("tours", TourListCreateAPIView.as_view(), name="tour-list-create"),
     path("tours/popular", PopularToursAPIView.as_view(), name="tour-popular"),

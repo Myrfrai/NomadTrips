@@ -4,3 +4,4 @@
 .mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 12px; background: var(--color-surface-muted); }
 .mode-btn { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--color-muted); font-weight: 700; cursor: pointer; }
 .mode-btn-active { background: var(--color-surface); color: var(--color-primary); box-shadow: 0 2px 7px rgb(28 49 40 / 10%); }
+.auth-back { border: 0; background: transparent; color: var(--color-primary); font-weight: 700; cursor: pointer; }

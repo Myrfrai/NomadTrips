@@ -1,5 +1,6 @@
 <section class="login-layout">
   <form class="login-card section-card field-grid" (ngSubmit)="submit()">
+    @if (phase() === 'credentials') {
     <div class="mode-switch" role="tablist" [attr.aria-label]="i18n.t('login.mode')">
       <button
         type="button"
@@ -61,5 +62,27 @@
             : i18n.t('login.register')
       }}
     </button>
+    @if (challenge()) {
+      <button class="auth-back" type="button" (click)="phase.set('code')">{{ i18n.t('auth.enterExistingCode') }}</button>
+    }
+    } @else {
+      <h1 class="section-title">{{ i18n.t('auth.enterCode') }}</h1>
+      <p class="section-text">{{ i18n.t('auth.codeSent') }} <strong>{{ challenge()?.maskedEmail }}</strong></p>
+      @if (challenge()?.developmentEmail) { <p class="status-message">{{ i18n.t('auth.consoleHint') }}</p> }
+      @if (error()) { <p class="error-message" role="alert">{{ error() }}</p> }
+      @if (noticeKey() === 'auth.codeResent') { <p class="status-message">{{ i18n.t(noticeKey()) }}</p> }
+      <label>
+        {{ i18n.t('auth.codeLabel') }}
+        <input type="text" name="code" [(ngModel)]="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+      </label>
+      <p class="section-text">{{ i18n.t('auth.codeExpires') }}</p>
+      <button class="primary-btn" type="submit" [disabled]="loading()">
+        {{ loading() ? i18n.t('auth.verifying') : i18n.t('auth.verify') }}
+      </button>
+      <button class="secondary-btn" type="button" (click)="resendCode()" [disabled]="loading() || resendSeconds() > 0">
+        {{ i18n.t('auth.resend') }}{{ resendSeconds() > 0 ? ' (' + resendSeconds() + 's)' : '' }}
+      </button>
+      <button class="auth-back" type="button" (click)="backToCredentials()">{{ i18n.t('auth.back') }}</button>
+    }
   </form>
 </section>

@@ -4,6 +4,13 @@
 .profile-card { display: grid; align-content: start; gap: 12px; padding: 22px; }
 .profile-card h2, .booking-card h3 { margin: 0; color: var(--color-ink); }
 .profile-card p { margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
+.profile-avatar { display: grid; place-items: center; width: 92px; height: 92px; overflow: hidden; border-radius: 24px; background: #e1eee5; color: var(--color-primary); font-size: 38px; font-weight: 800; }
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-picker { display: inline-flex; justify-content: center; align-items: center; min-height: 40px; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-primary); font-weight: 700; cursor: pointer; }
+.avatar-picker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.profile-card small { color: var(--color-muted); }
+.profile-edit { display: grid; gap: 12px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--color-line); }
+.profile-edit h3 { margin: 0; color: var(--color-ink); }
 .bookings-column { display: grid; align-content: start; gap: 13px; }
 .booking-list { display: grid; gap: 14px; }
 .booking-card { display: grid; gap: 14px; padding: 20px; }
