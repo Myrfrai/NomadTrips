@@ -75,6 +75,32 @@ def _send_resend(*, subject, body, recipient):
             raise RuntimeError(f"Resend returned HTTP {response.status}")
 
 
+def _send_brevo(*, subject, body, recipient):
+    from django.conf import settings
+
+    if not settings.BREVO_API_KEY or not settings.BREVO_SENDER_EMAIL:
+        raise RuntimeError("BREVO_API_KEY and BREVO_SENDER_EMAIL are required")
+    payload = json.dumps({
+        "sender": {"name": settings.BREVO_SENDER_NAME, "email": settings.BREVO_SENDER_EMAIL},
+        "to": [{"email": recipient}],
+        "subject": subject,
+        "textContent": body,
+    }).encode("utf-8")
+    request = Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        headers={
+            "api-key": settings.BREVO_API_KEY,
+            "accept": "application/json",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urlopen(request, timeout=10) as response:
+        if response.status < 200 or response.status >= 300:
+            raise RuntimeError(f"Brevo returned HTTP {response.status}")
+
+
 def _send(challenge, code, language):
     from django.conf import settings
 
@@ -82,11 +108,13 @@ def _send(challenge, code, language):
     try:
         if settings.EMAIL_PROVIDER == "resend":
             _send_resend(subject=subject, body=body, recipient=challenge.email)
+        elif settings.EMAIL_PROVIDER == "brevo":
+            _send_brevo(subject=subject, body=body, recipient=challenge.email)
         else:
             sent = send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [challenge.email])
             if sent != 1:
                 raise RuntimeError("Email backend did not accept the message")
-        if settings.DEBUG and settings.EMAIL_PROVIDER != "resend" and settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
+        if settings.DEBUG and settings.EMAIL_PROVIDER == "django" and settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
             print(f"NomadTrips development code for {challenge.email}: {code}")
     except Exception as exc:
         raise ChallengeError("auth.deliveryFailed", 503) from exc
