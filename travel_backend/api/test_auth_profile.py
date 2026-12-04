@@ -1,6 +1,7 @@
 import re
 from io import BytesIO
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -13,6 +14,7 @@ from PIL import Image
 from rest_framework.test import APIClient
 
 from .models import EmailChallenge
+from .auth_flow import _send
 
 
 @override_settings(
@@ -118,6 +120,25 @@ class EmailAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data["messageKey"], "auth.deliveryFailed")
         self.assertFalse(EmailChallenge.objects.exists())
+
+    @override_settings(
+        EMAIL_PROVIDER="brevo",
+        BREVO_API_KEY="xkeysib-test",
+        BREVO_SENDER_EMAIL="sender@example.com",
+        BREVO_SENDER_NAME="NomadTrips",
+    )
+    @patch("api.auth_flow.urlopen")
+    def test_brevo_provider_sends_json_payload(self, urlopen_mock):
+        urlopen_mock.return_value.__enter__.return_value.status = 201
+        _send(
+            SimpleNamespace(purpose="login", email="recipient@example.com"),
+            "248731",
+            "en",
+        )
+        request = urlopen_mock.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(request.get_header("Api-key"), "xkeysib-test")
+        self.assertIn(b"recipient@example.com", request.data)
 
 
 class AccountProfileTests(TestCase):

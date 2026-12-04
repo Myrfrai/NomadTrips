@@ -29,15 +29,16 @@ The assistant button is available on every page. It sends recent chat turns to `
 
 Registration and sign-in now require a six-digit email code before the server issues access and refresh tokens. Codes expire after 10 minutes, can be used once, and are limited to five guesses. A new code can be requested after 60 seconds, up to three times. Access tokens are refreshed automatically while the seven-day refresh token is valid.
 
-For local development, `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` prints the code in the Django terminal. The simplest real delivery option is Resend: create an API key, then set these values in the ignored `travel_backend/.env` file:
+For local development, `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` prints the code in the Django terminal. For a local version without your own domain, use Brevo: verify one sender email, create an API key, then set these values in the ignored `travel_backend/.env` file:
 
 ```dotenv
-EMAIL_PROVIDER=resend
-RESEND_API_KEY=re_xxxxxxxxx
-RESEND_FROM_EMAIL=onboarding@resend.dev
+EMAIL_PROVIDER=brevo
+BREVO_API_KEY=xkeysib-xxxxxxxxxxxxxxxxx
+BREVO_SENDER_EMAIL=your-address@gmail.com
+BREVO_SENDER_NAME=NomadTrips
 ```
 
-Resend sends through `POST /emails` with a Bearer API key. For a custom sender, verify your domain in Resend first. The test sender `onboarding@resend.dev` is suitable for initial testing.
+Brevo sends transactional mail through its API after the sender email is verified. Resend is also supported, but arbitrary recipients require a verified domain.
 
 Gmail SMTP is also supported. It requires 2-Step Verification and a Gmail app password:
 
