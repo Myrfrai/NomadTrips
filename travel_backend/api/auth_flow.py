@@ -101,6 +101,34 @@ def _send_brevo(*, subject, body, recipient):
             raise RuntimeError(f"Brevo returned HTTP {response.status}")
 
 
+def _send_emailjs(*, subject, body, recipient, code, purpose):
+    from django.conf import settings
+
+    if not all((settings.EMAILJS_SERVICE_ID, settings.EMAILJS_TEMPLATE_ID, settings.EMAILJS_PUBLIC_KEY)):
+        raise RuntimeError("EmailJS service, template, and public key are required")
+    payload = json.dumps({
+        "service_id": settings.EMAILJS_SERVICE_ID,
+        "template_id": settings.EMAILJS_TEMPLATE_ID,
+        "user_id": settings.EMAILJS_PUBLIC_KEY,
+        "template_params": {
+            "to_email": recipient,
+            "subject": subject,
+            "message": body,
+            "verification_code": code,
+            "purpose": purpose,
+        },
+    }).encode("utf-8")
+    request = Request(
+        "https://api.emailjs.com/api/v1.0/email/send",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urlopen(request, timeout=10) as response:
+        if response.status < 200 or response.status >= 300:
+            raise RuntimeError(f"EmailJS returned HTTP {response.status}")
+
+
 def _send(challenge, code, language):
     from django.conf import settings
 
@@ -110,6 +138,14 @@ def _send(challenge, code, language):
             _send_resend(subject=subject, body=body, recipient=challenge.email)
         elif settings.EMAIL_PROVIDER == "brevo":
             _send_brevo(subject=subject, body=body, recipient=challenge.email)
+        elif settings.EMAIL_PROVIDER == "emailjs":
+            _send_emailjs(
+                subject=subject,
+                body=body,
+                recipient=challenge.email,
+                code=code,
+                purpose=challenge.purpose,
+            )
         else:
             sent = send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [challenge.email])
             if sent != 1:

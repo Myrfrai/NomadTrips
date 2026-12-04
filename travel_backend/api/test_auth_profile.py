@@ -140,6 +140,26 @@ class EmailAuthenticationTests(TestCase):
         self.assertEqual(request.get_header("Api-key"), "xkeysib-test")
         self.assertIn(b"recipient@example.com", request.data)
 
+    @override_settings(
+        EMAIL_PROVIDER="emailjs",
+        EMAILJS_SERVICE_ID="service_test",
+        EMAILJS_TEMPLATE_ID="template_test",
+        EMAILJS_PUBLIC_KEY="public_test",
+    )
+    @patch("api.auth_flow.urlopen")
+    def test_emailjs_provider_sends_template_params(self, urlopen_mock):
+        urlopen_mock.return_value.__enter__.return_value.status = 200
+        _send(
+            SimpleNamespace(purpose="register", email="recipient@example.com"),
+            "248731",
+            "en",
+        )
+        request = urlopen_mock.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.emailjs.com/api/v1.0/email/send")
+        self.assertIn(b"service_test", request.data)
+        self.assertIn(b"template_test", request.data)
+        self.assertIn(b"248731", request.data)
+
 
 class AccountProfileTests(TestCase):
     def setUp(self):
