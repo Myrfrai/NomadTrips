@@ -1,6 +1,8 @@
 """Email code challenges used before issuing login or registration tokens."""
 
 import secrets
+import json
+from urllib.request import Request, urlopen
 from datetime import timedelta
 from uuid import uuid4
 
@@ -48,15 +50,43 @@ def _email_text(code, purpose, language):
     return messages.get(language, messages["en"])
 
 
+def _send_resend(*, subject, body, recipient):
+    from django.conf import settings
+
+    if not settings.RESEND_API_KEY:
+        raise RuntimeError("RESEND_API_KEY is not configured")
+    payload = json.dumps({
+        "from": settings.RESEND_FROM_EMAIL,
+        "to": [recipient],
+        "subject": subject,
+        "text": body,
+    }).encode("utf-8")
+    request = Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {settings.RESEND_API_KEY}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urlopen(request, timeout=10) as response:
+        if response.status < 200 or response.status >= 300:
+            raise RuntimeError(f"Resend returned HTTP {response.status}")
+
+
 def _send(challenge, code, language):
     from django.conf import settings
 
     subject, body = _email_text(code, challenge.purpose, language)
     try:
-        sent = send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [challenge.email])
-        if sent != 1:
-            raise RuntimeError("Email backend did not accept the message")
-        if settings.DEBUG and settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
+        if settings.EMAIL_PROVIDER == "resend":
+            _send_resend(subject=subject, body=body, recipient=challenge.email)
+        else:
+            sent = send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [challenge.email])
+            if sent != 1:
+                raise RuntimeError("Email backend did not accept the message")
+        if settings.DEBUG and settings.EMAIL_PROVIDER != "resend" and settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
             print(f"NomadTrips development code for {challenge.email}: {code}")
     except Exception as exc:
         raise ChallengeError("auth.deliveryFailed", 503) from exc
