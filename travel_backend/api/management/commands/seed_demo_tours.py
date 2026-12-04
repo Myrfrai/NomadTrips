@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
 from api.models import Destination, Tour
-from api.tour_content import DEMO_TOUR_TRANSLATIONS_V1
+from api.tour_content import DEMO_TOUR_TRANSLATIONS
 
 
 TOURS = [
@@ -226,7 +226,7 @@ class Command(BaseCommand):
                     "destination": destination,
                     "owner": owner,
                     "is_published": True,
-                    "translations": DEMO_TOUR_TRANSLATIONS_V1[item["slug"]],
+                    "translations": DEMO_TOUR_TRANSLATIONS[item["slug"]],
                 },
             )
             created_count += int(created)
