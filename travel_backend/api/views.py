@@ -167,72 +167,108 @@ class DestinationListAPIView(APIView):
         return Response(DestinationSerializer(destinations, many=True).data, status=status.HTTP_200_OK)
 
 
+def _published_tours(search="", language="en", region="", season="", max_price=None):
+    tours = Tour.objects.select_related("destination", "owner").filter(is_published=True).order_by("-created_at")
+
+    if search:
+        for term in search.split():
+            folded_term = term.casefold()
+            locale_index = {"ru": 0, "kz": 1, "en": 2}[language]
+            translated_slugs = [
+                slug
+                for slug, fields in TOUR_TRANSLATIONS.items()
+                if any(folded_term in values[locale_index].casefold() for values in fields.values())
+            ]
+            translated_regions = [
+                key for key, names in REGION_NAMES.items() if folded_term in names[language].casefold()
+            ]
+            translated_seasons = [
+                key for key, names in SEASON_NAMES.items() if folded_term in names[language].casefold()
+            ]
+            translated_content = Q()
+            for field in TRANSLATED_TOUR_FIELDS:
+                for translated_language in LANGUAGES:
+                    translated_content |= Q(
+                        **{f"translations__{field}__{translated_language}__icontains": term}
+                    )
+            tours = tours.filter(
+                Q(title__icontains=term)
+                | Q(summary__icontains=term)
+                | Q(destination__name__icontains=term)
+                | Q(destination__country__icontains=term)
+                | Q(departure_city__icontains=term)
+                | Q(region_key__icontains=term)
+                | Q(hero_label__icontains=term)
+                | Q(duration_text__icontains=term)
+                | Q(slug__in=translated_slugs)
+                | Q(region_key__in=translated_regions)
+                | Q(season_key__in=translated_seasons)
+                | translated_content
+            )
+    if region:
+        tours = tours.filter(region_key=region)
+    if season:
+        tours = tours.filter(season_key=season)
+    if max_price:
+        try:
+            tours = tours.filter(price__lte=float(max_price))
+        except (TypeError, ValueError):
+            pass
+    return tours
+
+
+class SearchAPIView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        search = (request.query_params.get("q") or request.query_params.get("search") or "").strip()
+        language = (request.query_params.get("language") or "en").strip().lower()
+        if language not in {"ru", "kz", "en"}:
+            language = "en"
+        if not search:
+            return Response({"query": "", "tours": [], "destinations": []}, status=status.HTTP_200_OK)
+
+        tours = _published_tours(
+            search,
+            language,
+            (request.query_params.get("region") or "").strip().lower(),
+            (request.query_params.get("season") or "").strip().lower(),
+            request.query_params.get("maxPrice"),
+        )[:12]
+        destination_ids = tours.values_list("destination_id", flat=True)
+        destinations = Destination.objects.all().order_by("country", "name")
+        for term in search.split():
+            destinations = destinations.filter(
+                Q(id__in=destination_ids)
+                | Q(name__icontains=term)
+                | Q(country__icontains=term)
+                | Q(description__icontains=term)
+            )
+        return Response(
+            {
+                "query": search,
+                "tours": TourSerializer(tours, many=True).data,
+                "destinations": DestinationSerializer(destinations[:12], many=True).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class TourListCreateAPIView(APIView):
     permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get(self, request):
-        tours = Tour.objects.select_related("destination", "owner").filter(is_published=True).order_by("-created_at")
-
         search = (request.query_params.get("search") or "").strip()
         language = (request.query_params.get("language") or "en").strip().lower()
         if language not in {"ru", "kz", "en"}:
             language = "en"
-        region = (request.query_params.get("region") or "").strip().lower()
-        season = (request.query_params.get("season") or "").strip().lower()
-        max_price = request.query_params.get("maxPrice")
-
-        if search:
-            for term in search.split():
-                folded_term = term.casefold()
-                locale_index = {"ru": 0, "kz": 1, "en": 2}[language]
-                translated_slugs = [
-                    slug
-                    for slug, fields in TOUR_TRANSLATIONS.items()
-                    if any(
-                        folded_term in values[locale_index].casefold()
-                        for values in fields.values()
-                    )
-                ]
-                translated_regions = [
-                    key for key, names in REGION_NAMES.items()
-                    if folded_term in names[language].casefold()
-                ]
-                translated_seasons = [
-                    key for key, names in SEASON_NAMES.items()
-                    if folded_term in names[language].casefold()
-                ]
-                translated_content = Q()
-                for field in TRANSLATED_TOUR_FIELDS:
-                    for translated_language in LANGUAGES:
-                        translated_content |= Q(
-                            **{
-                                f"translations__{field}__{translated_language}__icontains": term
-                            }
-                        )
-                tours = tours.filter(
-                    Q(title__icontains=term)
-                    | Q(summary__icontains=term)
-                    | Q(destination__name__icontains=term)
-                    | Q(destination__country__icontains=term)
-                    | Q(departure_city__icontains=term)
-                    | Q(region_key__icontains=term)
-                    | Q(hero_label__icontains=term)
-                    | Q(duration_text__icontains=term)
-                    | Q(slug__in=translated_slugs)
-                    | Q(region_key__in=translated_regions)
-                    | Q(season_key__in=translated_seasons)
-                    | translated_content
-                )
-        if region:
-            tours = tours.filter(region_key=region)
-        if season:
-            tours = tours.filter(season_key=season)
-        if max_price:
-            try:
-                tours = tours.filter(price__lte=float(max_price))
-            except ValueError:
-                pass
-
+        tours = _published_tours(
+            search,
+            language,
+            (request.query_params.get("region") or "").strip().lower(),
+            (request.query_params.get("season") or "").strip().lower(),
+            request.query_params.get("maxPrice"),
+        )
         serializer = TourSerializer(tours, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

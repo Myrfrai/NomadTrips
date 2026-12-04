@@ -2,9 +2,10 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 
 import { getErrorKey, getErrorMessage } from '../core/api-error.util';
-import { Tour, TourFilters } from '../core/api.models';
+import { Destination, SearchResponse, Tour, TourFilters } from '../core/api.models';
 import { I18nService } from '../i18n.service';
 import { ToursService } from '../tours.service';
 
@@ -29,6 +30,8 @@ export class TourListComponent implements OnInit, OnDestroy {
   private refreshTimer?: number;
 
   readonly tours = signal<Tour[]>([]);
+  readonly destinations = signal<Destination[]>([]);
+  readonly totalResults = computed(() => this.tours().length + this.destinations().length);
   readonly currentPage = signal(0);
   readonly pageCount = computed(() => Math.ceil(this.tours().length / this.pageSize));
   readonly pageIndexes = computed(() => Array.from({ length: this.pageCount() }, (_, index) => index));
@@ -83,13 +86,22 @@ export class TourListComponent implements OnInit, OnDestroy {
     this.errorKey.set('');
     this.errorText.set('');
 
-    this.toursService.getTours(this.filters, this.i18n.lang()).subscribe({
-      next: (tours) => {
-        this.tours.set(tours);
+    const request: Observable<Tour[] | SearchResponse> = this.filters.search.trim()
+      ? this.toursService.search(this.filters, this.i18n.lang())
+      : this.toursService.getTours(this.filters, this.i18n.lang());
+    request.subscribe({
+      next: (result) => {
+        if (Array.isArray(result)) {
+          this.tours.set(result);
+          this.destinations.set([]);
+        } else {
+          this.tours.set(result.tours);
+          this.destinations.set(result.destinations);
+        }
         this.currentPage.set(Math.min(this.currentPage(), Math.max(this.pageCount() - 1, 0)));
         this.loading.set(false);
       },
-      error: (error) => {
+      error: (error: unknown) => {
         const key = getErrorKey(error);
         if (key) {
           this.errorKey.set(key);

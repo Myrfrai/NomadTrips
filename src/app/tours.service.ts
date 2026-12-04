@@ -12,6 +12,7 @@ import {
   ContactRequest,
   ContactResponse,
   Destination,
+  SearchResponse,
   Tour,
   TourFilters,
   TourWritePayload
@@ -53,6 +54,14 @@ export class ToursService {
 
   getDestinations(): Observable<Destination[]> {
     return this.http.get<Destination[]>(`${API_BASE_URL}/destinations`);
+  }
+
+  search(filters: TourFilters, language: AppLanguage): Observable<SearchResponse> {
+    let params = new HttpParams().set('language', language).set('search', filters.search.trim());
+    if (filters.region) params = params.set('region', filters.region);
+    if (filters.season) params = params.set('season', filters.season);
+    if (filters.maxPrice) params = params.set('maxPrice', filters.maxPrice);
+    return this.http.get<SearchResponse>(`${API_BASE_URL}/search`, { params });
   }
 
   createBooking(payload: BookingRequest): Observable<Booking> {

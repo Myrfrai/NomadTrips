@@ -113,6 +113,17 @@ class TourLocalizationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([tour["slug"] for tour in response.data], [self.tour.slug])
 
+    def test_search_returns_tours_and_destinations(self):
+        response = APIClient().get("/api/search", {"search": "Charyn", "language": "en"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["query"], "Charyn")
+        self.assertEqual([tour["slug"] for tour in response.data["tours"]], [self.tour.slug])
+        self.assertEqual([destination["id"] for destination in response.data["destinations"]], [self.destination.id])
+
+        kazakh = APIClient().get("/api/search", {"search": "Шарын", "language": "kz"})
+        self.assertEqual([destination["id"] for destination in kazakh.data["destinations"]], [self.destination.id])
+
     def test_published_tour_requires_all_translations(self):
         client = APIClient()
         client.force_authenticate(user=self.owner)
@@ -152,3 +163,55 @@ class TourLocalizationTests(TestCase):
         instructions = client.models.generate_content.call_args.kwargs["config"].system_instruction
         self.assertIn("Шарынға классикалық тур", instructions)
         self.assertNotIn("Charyn Canyon Classic", instructions)
+
+
+class AdminPanelPermissionTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.manager = get_user_model().objects.create_user(username="panel-manager", is_staff=True)
+        cls.traveler = get_user_model().objects.create_user(username="panel-traveler")
+
+    def test_admin_overviews_are_manager_only(self):
+        client = APIClient()
+        client.force_authenticate(user=self.traveler)
+        self.assertEqual(client.get("/api/admin/users-overview").status_code, 403)
+        self.assertEqual(client.get("/api/admin/tours-overview").status_code, 403)
+
+        client.force_authenticate(user=self.manager)
+        self.assertEqual(client.get("/api/admin/users-overview").status_code, 200)
+        self.assertEqual(client.get("/api/admin/tours-overview").status_code, 200)
+
+    def test_only_manager_can_create_update_and_delete_tours(self):
+        destination = Destination.objects.create(name="Panel destination", country="Kazakhstan")
+        payload = {
+            "destination": destination.id,
+            "slug": "panel-tour",
+            "title": "Panel tour",
+            "summary": "Admin-managed tour",
+            "region_key": "almaty",
+            "season_key": "all",
+            "duration_text": "1 day",
+            "departure_city": "Almaty",
+            "price": "10000.00",
+            "rating": 4.5,
+            "hero_label": "Panel route",
+            "is_published": True,
+            "translations": DEMO_TOUR_TRANSLATIONS_V1["charyn-canyon-classic"],
+        }
+        client = APIClient()
+        client.force_authenticate(user=self.traveler)
+        self.assertEqual(client.post("/api/tours", payload, format="json").status_code, 403)
+
+        client.force_authenticate(user=self.manager)
+        created = client.post("/api/tours", payload, format="json")
+        self.assertEqual(created.status_code, 201)
+        tour_id = created.data["id"]
+        payload["title"] = "Updated panel tour"
+        payload["translations"] = {
+            **payload["translations"],
+            "title": {**payload["translations"]["title"], "en": "Updated panel tour"},
+        }
+        updated = client.put(f"/api/tours/{tour_id}", payload, format="json")
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.data["name"]["en"], "Updated panel tour")
+        self.assertEqual(client.delete(f"/api/tours/{tour_id}").status_code, 204)
