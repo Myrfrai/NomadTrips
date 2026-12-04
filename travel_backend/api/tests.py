@@ -1,12 +1,27 @@
+from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from .assistant import answer_travel_question
+from .management.commands.seed_demo_tours import TOURS
 from .models import Destination, Tour
-from .tour_content import DEMO_TOUR_TRANSLATIONS_V1
+from .tour_content import DEMO_TOUR_TRANSLATIONS, DEMO_TOUR_TRANSLATIONS_V1
+
+
+class DemoTourSeedTests(TestCase):
+    def test_seed_command_creates_all_tours_with_translations(self):
+        get_user_model().objects.create_user(username="seed-manager", is_staff=True)
+
+        call_command("seed_demo_tours", stdout=StringIO())
+
+        tours = {tour.slug: tour for tour in Tour.objects.all()}
+        self.assertEqual(set(tours), {item["slug"] for item in TOURS})
+        for slug, tour in tours.items():
+            self.assertEqual(tour.translations, DEMO_TOUR_TRANSLATIONS[slug])
 
 
 class TravelAssistantAPITests(TestCase):
