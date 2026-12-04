@@ -29,16 +29,18 @@ The assistant button is available on every page. It sends recent chat turns to `
 
 Registration and sign-in now require a six-digit email code before the server issues access and refresh tokens. Codes expire after 10 minutes, can be used once, and are limited to five guesses. A new code can be requested after 60 seconds, up to three times. Access tokens are refreshed automatically while the seven-day refresh token is valid.
 
-For local development, `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` prints the code in the Django terminal. For a local version without your own domain, use Brevo: verify one sender email, create an API key, then set these values in the ignored `travel_backend/.env` file:
+For local development, `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` prints the code in the Django terminal. For a local version without your own domain or an API key, use EmailJS: connect Gmail with OAuth, create one template, then set these public identifiers in the ignored `travel_backend/.env` file:
 
 ```dotenv
-EMAIL_PROVIDER=brevo
-BREVO_API_KEY=xkeysib-xxxxxxxxxxxxxxxxx
-BREVO_SENDER_EMAIL=your-address@gmail.com
-BREVO_SENDER_NAME=NomadTrips
+EMAIL_PROVIDER=emailjs
+EMAILJS_SERVICE_ID=service_xxxxxxx
+EMAILJS_TEMPLATE_ID=template_xxxxxxx
+EMAILJS_PUBLIC_KEY=your_public_key
 ```
 
-Brevo sends transactional mail through its API after the sender email is verified. Resend is also supported, but arbitrary recipients require a verified domain.
+Create the EmailJS template with `To Email: {{to_email}}`, subject `{{subject}}`, and body containing `{{message}}` or `{{verification_code}}`. EmailJS connects to Gmail through OAuth, so no Gmail SMTP password or custom domain is needed. ([EmailJS setup](https://www.emailjs.com/docs/tutorial/adding-email-service/))
+
+Brevo and Resend are also supported as alternative providers.
 
 Gmail SMTP is also supported. It requires 2-Step Verification and a Gmail app password:
 
