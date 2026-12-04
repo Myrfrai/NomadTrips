@@ -15,7 +15,10 @@ from rest_framework.test import APIClient
 from .models import EmailChallenge
 
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+@override_settings(
+    EMAIL_PROVIDER="django",
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+)
 class EmailAuthenticationTests(TestCase):
     def setUp(self):
         self.client = APIClient()
