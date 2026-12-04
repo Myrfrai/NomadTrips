@@ -24,3 +24,24 @@
 4. In another terminal at the repository root, run `npm ci` and `npm start`. Open `http://localhost:4200`.
 
 The assistant button is available on every page. It sends recent chat turns to `POST /api/assistant/chat`; Django adds the current published tour catalog and calls the model. The conversation stays in the browser tab and is not saved to the project database.
+
+## Email verification and profiles
+
+Registration and sign-in now require a six-digit email code before the server issues access and refresh tokens. Codes expire after 10 minutes, can be used once, and are limited to five guesses. A new code can be requested after 60 seconds, up to three times. Access tokens are refreshed automatically while the seven-day refresh token is valid.
+
+For local development, `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` prints the code in the Django terminal. For Gmail delivery, enable 2-Step Verification, create a Gmail app password, then set these values in the ignored `travel_backend/.env` file:
+
+```dotenv
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=your-address@gmail.com
+EMAIL_HOST_PASSWORD=your-gmail-app-password
+EMAIL_USE_TLS=true
+EMAIL_USE_SSL=false
+DEFAULT_FROM_EMAIL=NomadTrips <your-address@gmail.com>
+```
+
+Do not commit the app password or send it in chat. Gmail app passwords require 2-Step Verification. Test one registration and one sign-in with a real mailbox before the exam. Until Gmail credentials are configured, the console backend is only for local testing.
+
+The profile page lets signed-in users update their name, phone, city and bio, and upload or remove a JPEG, PNG or WebP avatar up to 2 MB. Local uploads are stored in `travel_backend/media/`, which is ignored by Git. A hosted deployment needs persistent media storage and a media-serving configuration.

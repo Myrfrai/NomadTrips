@@ -59,12 +59,12 @@ export function decodeDemoJwt(token: string | null): DemoJwtPayload | null {
   }
 }
 
-export function isTokenExpired(token: string | null): boolean {
+export function isTokenExpired(token: string | null, marginSeconds = 0): boolean {
   const payload = decodeDemoJwt(token);
 
   if (!payload) {
     return true;
   }
 
-  return payload.exp <= Math.floor(Date.now() / 1000);
+  return payload.exp <= Math.floor(Date.now() / 1000) + marginSeconds;
 }

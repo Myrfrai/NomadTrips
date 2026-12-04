@@ -1,20 +1,26 @@
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.db.models import Q
+from uuid import UUID
 from google.genai.errors import APIError
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Booking, ContactRequest, Destination, Tour
+from .models import AccountProfile, Booking, ContactRequest, Destination, Tour
 from .assistant import answer_travel_question
+from .auth_flow import ChallengeError, challenge_payload, issue_challenge, resend_challenge, verify_challenge
 from .tour_content import LANGUAGES, TRANSLATED_TOUR_FIELDS, translated_field
 from .serializers import (
     AdminTourOverviewSerializer,
     AdminUserOverviewSerializer,
+    AccountProfileUpdateSerializer,
+    AvatarUploadSerializer,
     BookingCreateSerializer,
     BookingSerializer,
     ContactRequestSerializer,
@@ -39,15 +45,16 @@ def login_view(request):
         return Response({"messageKey": "errors.invalidCredentials"}, status=status.HTTP_400_BAD_REQUEST)
     user = serializer.validated_data["user"]
 
-    refresh = RefreshToken.for_user(user)
-    return Response(
-        {
-            "access": str(refresh.access_token),
-            "refresh": str(refresh),
-            "user": user_to_profile(user),
-        },
-        status=status.HTTP_200_OK,
-    )
+    try:
+        challenge = issue_challenge(
+            email=user.email,
+            purpose="login",
+            user=user,
+            language=request.data.get("language", "en"),
+        )
+    except ChallengeError as exc:
+        return Response({"messageKey": exc.key}, status=exc.status_code)
+    return Response(challenge_payload(challenge), status=status.HTTP_202_ACCEPTED)
 
 
 @api_view(["POST"])
@@ -56,21 +63,53 @@ def register_view(request):
     serializer = RegisterSerializer(data=request.data)
     if not serializer.is_valid():
         return Response({"messageKey": "errors.registrationInvalid"}, status=status.HTTP_400_BAD_REQUEST)
-    user = serializer.save()
+    try:
+        challenge = issue_challenge(
+            email=serializer.validated_data["email"],
+            purpose="register",
+            name=serializer.validated_data["name"],
+            password_hash=make_password(serializer.validated_data["password"]),
+            language=request.data.get("language", "en"),
+        )
+    except ChallengeError as exc:
+        return Response({"messageKey": exc.key}, status=exc.status_code)
+    return Response(challenge_payload(challenge), status=status.HTTP_202_ACCEPTED)
 
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def verify_code_view(request):
+    try:
+        challenge_id = UUID(str(request.data.get("challengeId", "")))
+    except (TypeError, ValueError):
+        return Response({"messageKey": "auth.codeInvalid"}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        user, purpose = verify_challenge(challenge_id, request.data.get("code"))
+    except ChallengeError as exc:
+        return Response({"messageKey": exc.key}, status=exc.status_code)
     refresh = RefreshToken.for_user(user)
     return Response(
-        {
-            "access": str(refresh.access_token),
-            "refresh": str(refresh),
-            "user": user_to_profile(user),
-        },
-        status=status.HTTP_201_CREATED,
+        {"access": str(refresh.access_token), "refresh": str(refresh), "user": user_to_profile(user, request)},
+        status=status.HTTP_201_CREATED if purpose == "register" else status.HTTP_200_OK,
     )
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
+def resend_code_view(request):
+    try:
+        challenge_id = UUID(str(request.data.get("challengeId", "")))
+    except (TypeError, ValueError):
+        return Response({"messageKey": "auth.codeInvalid"}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        challenge = resend_challenge(challenge_id, request.data.get("language", "en"))
+    except ChallengeError as exc:
+        return Response({"messageKey": exc.key}, status=exc.status_code)
+    return Response(challenge_payload(challenge), status=status.HTTP_200_OK)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
 def logout_view(request):
     serializer = LogoutSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -81,15 +120,43 @@ def logout_view(request):
             token = RefreshToken(refresh_value)
             token.blacklist()
         except Exception:
-            return Response({"detail": "Invalid or expired refresh token"}, status=status.HTTP_400_BAD_REQUEST)
+            pass
 
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-@api_view(["GET"])
+@api_view(["GET", "PATCH"])
 @permission_classes([IsAuthenticated])
 def me_view(request):
-    return Response(user_to_profile(request.user), status=status.HTTP_200_OK)
+    if request.method == "PATCH":
+        serializer = AccountProfileUpdateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response({"messageKey": "profile.invalidDetails"}, status=status.HTTP_400_BAD_REQUEST)
+        serializer.update_user(request.user)
+    return Response(user_to_profile(request.user, request), status=status.HTTP_200_OK)
+
+
+@api_view(["POST", "DELETE"])
+@permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
+def avatar_view(request):
+    profile, _ = AccountProfile.objects.get_or_create(user=request.user)
+    if request.method == "DELETE":
+        if profile.avatar:
+            profile.avatar.delete(save=True)
+        return Response(user_to_profile(request.user, request), status=status.HTTP_200_OK)
+
+    serializer = AvatarUploadSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response({"messageKey": "profile.invalidAvatar"}, status=status.HTTP_400_BAD_REQUEST)
+    old_name = profile.avatar.name if profile.avatar else ""
+    upload = serializer.validated_data["avatar"]
+    upload.name = "avatar." + {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[upload.image.format]
+    profile.avatar = upload
+    profile.save(update_fields=["avatar"])
+    if old_name:
+        profile.avatar.storage.delete(old_name)
+    return Response(user_to_profile(request.user, request), status=status.HTTP_200_OK)
 
 
 class DestinationListAPIView(APIView):

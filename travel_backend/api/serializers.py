@@ -1,7 +1,7 @@
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 
-from .models import Booking, ContactRequest, Destination, Tour
+from .models import AccountProfile, Booking, ContactRequest, Destination, Tour
 from .tour_content import LANGUAGES, TRANSLATED_TOUR_FIELDS, photo_credit, translated_field
 
 
@@ -183,15 +183,65 @@ SEASON_NAMES = {
 }
 
 
-def user_to_profile(user):
+def user_to_profile(user, request=None):
     full_name = (user.get_full_name() or user.username).strip()
     role = "manager" if user.is_staff else "traveler"
+    profile, _ = AccountProfile.objects.get_or_create(user=user)
+    avatar_url = profile.avatar.url if profile.avatar else ""
+    if avatar_url and request:
+        avatar_url = request.build_absolute_uri(avatar_url)
     return {
         "id": user.id,
         "name": full_name,
         "email": user.email,
         "role": role,
+        "phone": profile.phone,
+        "city": profile.city,
+        "bio": profile.bio,
+        "avatarUrl": avatar_url,
+        "joinedAt": user.date_joined.isoformat(),
     }
+
+
+class AccountProfileUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField(min_length=2, max_length=150, required=False)
+    phone = serializers.CharField(max_length=30, allow_blank=True, required=False)
+    city = serializers.CharField(max_length=100, allow_blank=True, required=False)
+    bio = serializers.CharField(max_length=500, allow_blank=True, required=False)
+
+    def validate_name(self, value):
+        return value.strip()
+
+    def validate_phone(self, value):
+        value = value.strip()
+        if value and not all(char.isdigit() or char in "+-() " for char in value):
+            raise serializers.ValidationError("Invalid phone number")
+        return value
+
+    def update_user(self, user):
+        data = self.validated_data
+        if "name" in data:
+            user.first_name, _, user.last_name = data["name"].partition(" ")
+            user.save(update_fields=["first_name", "last_name"])
+        profile, _ = AccountProfile.objects.get_or_create(user=user)
+        for field in ("phone", "city", "bio"):
+            if field in data:
+                setattr(profile, field, data[field].strip())
+        profile.save()
+        return user
+
+
+class AvatarUploadSerializer(serializers.Serializer):
+    avatar = serializers.ImageField()
+
+    def validate_avatar(self, value):
+        if (
+            value.size > 2 * 1024 * 1024
+            or value.image.format not in {"JPEG", "PNG", "WEBP"}
+            or max(value.image.size) > 4000
+        ):
+            raise serializers.ValidationError("Use a JPEG, PNG, or WebP image up to 2 MB")
+        return value
 
 
 class LoginSerializer(serializers.Serializer):
