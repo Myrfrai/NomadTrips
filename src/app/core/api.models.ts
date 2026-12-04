@@ -58,6 +58,12 @@ export interface Destination {
   description: string;
 }
 
+export interface SearchResponse {
+  query: string;
+  tours: Tour[];
+  destinations: Destination[];
+}
+
 export interface BookingRequest {
   tourId: number;
   fullName: string;
