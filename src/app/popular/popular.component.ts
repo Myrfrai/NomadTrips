@@ -30,12 +30,12 @@ export class PopularComponent implements OnInit {
     this.loadPopular();
   }
 
-  loadPopular(): void {
-    this.loading.set(true);
+  loadPopular(forceRefresh = false): void {
+    this.loading.set(this.tours().length === 0);
     this.errorKey.set('');
     this.errorText.set('');
 
-    this.toursService.getPopularTours().subscribe({
+    this.toursService.getPopularTours(forceRefresh).subscribe({
       next: (tours) => {
         this.tours.set(tours);
         this.loading.set(false);

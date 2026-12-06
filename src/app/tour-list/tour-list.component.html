@@ -89,6 +89,24 @@
 
     @if (tours().length) {
     <div class="tour-carousel">
+      @if (pageCount() > 1) {
+        <button
+          class="carousel-arrow carousel-arrow-previous"
+          type="button"
+          [attr.aria-label]="i18n.t('home.carousel.previous')"
+          (click)="previousPage()"
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+        <button
+          class="carousel-arrow carousel-arrow-next"
+          type="button"
+          [attr.aria-label]="i18n.t('home.carousel.next')"
+          (click)="nextPage()"
+        >
+          <span aria-hidden="true">→</span>
+        </button>
+      }
       <div class="tour-grid">
         @for (tour of visibleTours(); track tour.id) {
           <article class="tour-card section-card">

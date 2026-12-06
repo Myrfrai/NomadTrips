@@ -73,7 +73,7 @@ export interface BookingRequest {
   comment: string;
 }
 
-export type BookingStatus = 'pending' | 'confirmed' | 'cancelled';
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'rejected';
 
 export interface Booking {
   id: number;
@@ -85,6 +85,13 @@ export interface Booking {
   totalPrice: number;
   status: BookingStatus;
   createdAt: string;
+}
+
+export interface BookingApproval extends Booking {
+  customerName: string;
+  customerEmail: string;
+  phone: string;
+  comment: string;
 }
 
 export interface ContactRequest {
@@ -103,7 +110,7 @@ export interface UserProfile {
   id: number;
   name: string;
   email: string;
-  role: 'traveler' | 'manager';
+  role: 'traveler' | 'manager' | 'admin';
   phone?: string;
   city?: string;
   bio?: string;
@@ -181,6 +188,11 @@ export interface AdminUserOverview {
   role: UserProfile['role'];
   ownedTours: AdminOwnedTourSummary[];
   bookedTours: AdminBookedTourSummary[];
+}
+
+export interface AdminManagerPayload {
+  email: string;
+  password: string;
 }
 
 export interface AdminTourOverview {

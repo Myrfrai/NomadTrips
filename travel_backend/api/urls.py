@@ -4,6 +4,9 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     AdminToursOverviewAPIView,
     AdminUsersOverviewAPIView,
+    AdminManagerCreateAPIView,
+    BookingApprovalAPIView,
+    BookingRejectionAPIView,
     BookingListCreateAPIView,
     CancelBookingAPIView,
     ContactsCreateAPIView,
@@ -39,9 +42,13 @@ urlpatterns = [
     path("tours/<int:pk>", TourDetailAPIView.as_view(), name="tour-detail"),
     path("bookings", BookingListCreateAPIView.as_view(), name="booking-list-create"),
     path("bookings/my", MyBookingsAPIView.as_view(), name="booking-my"),
+    path("bookings/approval", BookingApprovalAPIView.as_view(), name="booking-approval-list"),
+    path("bookings/<int:pk>/approve", BookingApprovalAPIView.as_view(), name="booking-approve"),
+    path("bookings/<int:pk>/reject", BookingRejectionAPIView.as_view(), name="booking-reject"),
     path("bookings/<int:pk>/cancel", CancelBookingAPIView.as_view(), name="booking-cancel"),
     path("contacts", ContactsCreateAPIView.as_view(), name="contacts-create"),
     path("assistant/chat", TravelAssistantAPIView.as_view(), name="assistant-chat"),
     path("admin/users-overview", AdminUsersOverviewAPIView.as_view(), name="admin-users-overview"),
+    path("admin/managers", AdminManagerCreateAPIView.as_view(), name="admin-manager-create"),
     path("admin/tours-overview", AdminToursOverviewAPIView.as_view(), name="admin-tours-overview"),
 ]

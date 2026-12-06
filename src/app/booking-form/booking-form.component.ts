@@ -22,6 +22,7 @@ export class BookingFormComponent {
   readonly tourId = input.required<number>();
   readonly tourPrice = input.required<number>();
   readonly tourName = input.required<string>();
+  readonly tourSeasonKey = input.required<string>();
 
   readonly loading = signal(false);
   readonly errorKey = signal('');
@@ -142,11 +143,21 @@ export class BookingFormComponent {
       return 'booking.errors.dateFuture';
     }
 
+    if (this.isWinterUnavailable(this.travelDate)) {
+      return 'booking.errors.winterUnavailable';
+    }
+
     if (this.comment.trim().length > 300) {
       return 'booking.errors.commentLength';
     }
 
     return '';
+  }
+
+  private isWinterUnavailable(value: string): boolean {
+    if (this.tourSeasonKey().toLowerCase() === 'all') return false;
+    const month = Number(value.slice(5, 7));
+    return month === 12 || month === 1 || month === 2;
   }
 }
 

@@ -175,6 +175,11 @@ function createBooking(req: HttpRequest<unknown>, body: BookingRequest | null): 
     return errorResponse(404, 'Тур не найден.', 'errors.tourNotFound');
   }
 
+  const travelMonth = Number(body.travelDate.slice(5, 7));
+  if (tour.seasonKey.toLowerCase() !== 'all' && [12, 1, 2].includes(travelMonth)) {
+    return errorResponse(400, 'Этот тур недоступен зимой.', 'booking.errors.winterUnavailable');
+  }
+
   const bookings = readBookings();
   const booking: Booking = {
     id: Date.now(),

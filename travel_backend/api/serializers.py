@@ -1,4 +1,10 @@
+import re
+from datetime import timedelta
+
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import AccountProfile, Booking, ContactRequest, Destination, Tour
@@ -185,8 +191,8 @@ SEASON_NAMES = {
 
 def user_to_profile(user, request=None):
     full_name = (user.get_full_name() or user.username).strip()
-    role = "manager" if user.is_staff else "traveler"
     profile, _ = AccountProfile.objects.get_or_create(user=user)
+    role = "admin" if user.is_superuser else profile.role
     avatar_url = profile.avatar.url if profile.avatar else ""
     if avatar_url and request:
         avatar_url = request.build_absolute_uri(avatar_url)
@@ -228,6 +234,47 @@ class AccountProfileUpdateSerializer(serializers.Serializer):
             if field in data:
                 setattr(profile, field, data[field].strip())
         profile.save()
+        return user
+
+
+class AdminManagerCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, min_length=8, max_length=128)
+
+    def validate_email(self, value):
+        email = value.strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError("A user with this email already exists")
+        return email
+
+    def validate_password(self, value):
+        email = self.initial_data.get("email", "").strip().lower()
+        password_user = User(username=email[:150], email=email)
+        try:
+            validate_password(value, password_user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
+        return value
+
+    def create(self, validated_data):
+        email = validated_data["email"]
+        username_base = re.sub(r"[^a-zA-Z0-9_.@+-]", "-", email.split("@", 1)[0])[:120] or "manager"
+        username = username_base
+        suffix = 1
+        while User.objects.filter(username__iexact=username).exists():
+            suffix += 1
+            username = f"{username_base[:110]}-{suffix}"
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=validated_data["password"],
+            is_staff=False,
+            is_superuser=False,
+        )
+        profile, _ = AccountProfile.objects.get_or_create(user=user)
+        profile.role = AccountProfile.ROLE_MANAGER
+        profile.save(update_fields=["role"])
         return user
 
 
@@ -533,6 +580,27 @@ class BookingSerializer(serializers.ModelSerializer):
         return localized_tour_value(obj.tour, "title", obj.tour.title)
 
 
+class BookingApprovalSerializer(serializers.ModelSerializer):
+    userId = serializers.IntegerField(source="user.id", read_only=True)
+    tourId = serializers.IntegerField(source="tour.id", read_only=True)
+    tourName = serializers.SerializerMethodField()
+    customerName = serializers.CharField(source="full_name", read_only=True)
+    customerEmail = serializers.EmailField(source="user.email", read_only=True)
+    travelDate = serializers.DateField(source="travel_date", read_only=True)
+    totalPrice = serializers.DecimalField(source="total_price", max_digits=12, decimal_places=2, read_only=True)
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+
+    class Meta:
+        model = Booking
+        fields = [
+            "id", "userId", "tourId", "tourName", "customerName", "customerEmail", "phone",
+            "travelers", "travelDate", "totalPrice", "status", "createdAt", "comment",
+        ]
+
+    def get_tourName(self, obj):
+        return localized_tour_value(obj.tour, "title", obj.tour.title)
+
+
 class BookingCreateSerializer(serializers.Serializer):
     tourId = serializers.IntegerField()
     fullName = serializers.CharField(min_length=2, max_length=120)
@@ -540,6 +608,14 @@ class BookingCreateSerializer(serializers.Serializer):
     travelers = serializers.IntegerField(min_value=1, max_value=50)
     travelDate = serializers.DateField()
     comment = serializers.CharField(required=False, allow_blank=True, max_length=300)
+
+    def validate(self, attrs):
+        today = timezone.localdate()
+        travel_date = attrs["travelDate"]
+
+        if travel_date < today + timedelta(days=1):
+            raise serializers.ValidationError({"messageKey": "booking.errors.dateFuture"})
+        return attrs
 
     def validate_phone(self, value):
         phone = value.strip()

@@ -13,6 +13,7 @@
 .profile-edit h3 { margin: 0; color: var(--color-ink); }
 .bookings-column { display: grid; align-content: start; gap: 13px; }
 .booking-list { display: grid; gap: 14px; }
+.booking-review-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .booking-card { display: grid; gap: 14px; padding: 20px; }
 .booking-top { display: flex; justify-content: space-between; gap: 14px; }
 .booking-top p { margin: 6px 0 0; color: var(--color-muted); }
@@ -24,6 +25,7 @@
 .admin-section h2 { margin: 0; color: var(--color-ink); }
 .admin-head, .card-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .admin-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.manager-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
 .wide-field { grid-column: 1 / -1; }
 .admin-form .checkbox-field { display: flex; align-items: center; gap: 10px; }
 .admin-form .checkbox-field input { width: auto; min-height: auto; }
@@ -40,4 +42,4 @@
 .compact-card { background: #fbfcf8; }
 .danger-btn { border-color: #e5c7c0; color: #9c4237; }
 @media (max-width: 1100px) { .translation-grid { grid-template-columns: 1fr; } }
-@media (max-width: 620px) { .admin-form { grid-template-columns: 1fr; } .wide-field { grid-column: 1; } }
+@media (max-width: 620px) { .admin-form, .manager-form { grid-template-columns: 1fr; } .wide-field { grid-column: 1; } }

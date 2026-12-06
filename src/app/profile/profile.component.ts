@@ -9,6 +9,7 @@ import {
   AdminTourOverview,
   AdminUserOverview,
   Booking,
+  BookingApproval,
   Destination,
   LocalizedText,
   ProfileUpdate,
@@ -72,6 +73,7 @@ export class ProfileComponent implements OnInit {
   private readonly toursService = inject(ToursService);
 
   readonly bookings = signal<Booking[]>([]);
+  readonly approvalBookings = signal<BookingApproval[]>([]);
   readonly adminUsers = signal<AdminUserOverview[]>([]);
   readonly adminTours = signal<AdminTourOverview[]>([]);
   readonly destinations = signal<Destination[]>([]);
@@ -87,9 +89,13 @@ export class ProfileComponent implements OnInit {
   readonly activeBookingId = signal<number | null>(null);
   readonly profileSaving = signal(false);
   readonly avatarUploading = signal(false);
+  readonly creatingManager = signal(false);
+  readonly reviewingBookingId = signal<number | null>(null);
   readonly profileErrorKey = signal('');
   readonly profileNoticeKey = signal('');
-  readonly isAdmin = computed(() => this.auth.user()?.role === 'manager');
+  readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
+  readonly isManager = computed(() => this.auth.user()?.role === 'manager');
+  readonly canApproveBookings = computed(() => this.isAdmin() || this.isManager());
   readonly editorLanguages = [
     { code: 'ru', label: 'Русский' },
     { code: 'kz', label: 'Қазақша' },
@@ -97,6 +103,8 @@ export class ProfileComponent implements OnInit {
   ] as const;
 
   tourForm = createTourForm();
+  managerEmail = '';
+  managerPassword = '';
   profileForm: ProfileUpdate = {
     name: this.auth.user()?.name ?? '',
     phone: this.auth.user()?.phone ?? '',
@@ -116,15 +124,25 @@ export class ProfileComponent implements OnInit {
 
     this.auth.loadProfile().pipe(catchError(() => of(this.auth.user()))).subscribe((user) => {
       if (user) this.syncProfileForm(user);
+      this.loadDashboardData();
     });
+  }
 
+  private loadDashboardData(): void {
     const request = this.isAdmin()
       ? forkJoin({
           bookings: this.toursService.getMyBookings(),
           destinations: this.toursService.getDestinations(),
           adminUsers: this.toursService.getAdminUsersOverview(),
-          adminTours: this.toursService.getAdminToursOverview()
+          adminTours: this.toursService.getAdminToursOverview(),
+          approvalBookings: this.toursService.getBookingApprovals()
         })
+      : this.isManager()
+        ? forkJoin({
+            bookings: this.toursService.getMyBookings(),
+            destinations: this.toursService.getDestinations(),
+            approvalBookings: this.toursService.getBookingApprovals()
+          })
       : forkJoin({
           bookings: this.toursService.getMyBookings(),
           destinations: this.toursService.getDestinations()
@@ -140,6 +158,9 @@ export class ProfileComponent implements OnInit {
         this.adminTours.set(
           'adminTours' in response ? (response.adminTours as AdminTourOverview[]) : []
         );
+        this.approvalBookings.set(
+          'approvalBookings' in response ? (response.approvalBookings as BookingApproval[]) : []
+        );
         this.loading.set(false);
       },
       error: (error) => {
@@ -150,6 +171,70 @@ export class ProfileComponent implements OnInit {
           this.errorText.set(getErrorMessage(error, this.i18n.t('errors.generic')));
         }
         this.loading.set(false);
+      }
+    });
+  }
+
+  createManager(): void {
+    this.creatingManager.set(true);
+    this.errorKey.set('');
+    this.errorText.set('');
+    this.success.set('');
+    this.toursService.createManager({ email: this.managerEmail.trim(), password: this.managerPassword }).subscribe({
+      next: () => {
+        this.managerEmail = '';
+        this.managerPassword = '';
+        this.success.set('admin.managerCreated');
+        this.toursService.getAdminUsersOverview().subscribe({
+          next: (users) => this.adminUsers.set(users),
+          error: () => undefined
+        });
+        this.creatingManager.set(false);
+      },
+      error: (error) => {
+        const key = getErrorKey(error);
+        if (key !== 'errors.generic') this.errorKey.set(key);
+        else this.errorText.set(getErrorMessage(error, this.i18n.t('errors.generic')));
+        this.creatingManager.set(false);
+      }
+    });
+  }
+
+  approveBooking(bookingId: number): void {
+    this.reviewingBookingId.set(bookingId);
+    this.errorKey.set('');
+    this.errorText.set('');
+    this.toursService.approveBooking(bookingId).subscribe({
+      next: () => {
+        this.approvalBookings.update((bookings) => bookings.filter((booking) => booking.id !== bookingId));
+        this.success.set('admin.bookingApproved');
+        this.reviewingBookingId.set(null);
+      },
+      error: (error) => {
+        const key = getErrorKey(error);
+        if (key !== 'errors.generic') this.errorKey.set(key);
+        else this.errorText.set(getErrorMessage(error, this.i18n.t('errors.generic')));
+        this.reviewingBookingId.set(null);
+      }
+    });
+  }
+
+  rejectBooking(bookingId: number): void {
+    this.reviewingBookingId.set(bookingId);
+    this.errorKey.set('');
+    this.errorText.set('');
+    this.success.set('');
+    this.toursService.rejectBooking(bookingId).subscribe({
+      next: () => {
+        this.approvalBookings.update((bookings) => bookings.filter((booking) => booking.id !== bookingId));
+        this.success.set('admin.bookingRejected');
+        this.reviewingBookingId.set(null);
+      },
+      error: (error) => {
+        const key = getErrorKey(error);
+        if (key !== 'errors.generic') this.errorKey.set(key);
+        else this.errorText.set(getErrorMessage(error, this.i18n.t('errors.generic')));
+        this.reviewingBookingId.set(null);
       }
     });
   }

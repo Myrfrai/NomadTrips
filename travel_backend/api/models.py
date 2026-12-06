@@ -10,7 +10,12 @@ def avatar_upload_path(instance, filename):
 
 
 class AccountProfile(models.Model):
+	ROLE_TRAVELER = "traveler"
+	ROLE_MANAGER = "manager"
+	ROLE_CHOICES = [(ROLE_TRAVELER, "Traveler"), (ROLE_MANAGER, "Manager")]
+
 	user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="account_profile")
+	role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_TRAVELER)
 	phone = models.CharField(max_length=30, blank=True)
 	city = models.CharField(max_length=100, blank=True)
 	bio = models.TextField(blank=True)
@@ -93,10 +98,12 @@ class Booking(models.Model):
 	STATUS_PENDING = "pending"
 	STATUS_CONFIRMED = "confirmed"
 	STATUS_CANCELLED = "cancelled"
+	STATUS_REJECTED = "rejected"
 	STATUS_CHOICES = [
 		(STATUS_PENDING, "Pending"),
 		(STATUS_CONFIRMED, "Confirmed"),
 		(STATUS_CANCELLED, "Cancelled"),
+		(STATUS_REJECTED, "Rejected"),
 	]
 
 	tour = models.ForeignKey(Tour, on_delete=models.CASCADE, related_name="bookings")

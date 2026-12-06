@@ -1,13 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 
 import { API_BASE_URL } from './core/app.constants';
 import {
   AdminTourOverview,
+  AdminManagerPayload,
   AdminUserOverview,
   AppLanguage,
   Booking,
+  BookingApproval,
   BookingRequest,
   ContactRequest,
   ContactResponse,
@@ -15,12 +17,14 @@ import {
   SearchResponse,
   Tour,
   TourFilters,
-  TourWritePayload
+  TourWritePayload,
+  UserProfile
 } from './core/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class ToursService {
   private readonly http = inject(HttpClient);
+  private popularToursCache: Tour[] | null = null;
 
   getTours(filters: TourFilters, language: AppLanguage): Observable<Tour[]> {
     let params = new HttpParams().set('language', language);
@@ -44,8 +48,14 @@ export class ToursService {
     return this.http.get<Tour[]>(`${API_BASE_URL}/tours`, { params });
   }
 
-  getPopularTours(): Observable<Tour[]> {
-    return this.http.get<Tour[]>(`${API_BASE_URL}/tours/popular`);
+  getPopularTours(forceRefresh = false): Observable<Tour[]> {
+    if (!forceRefresh && this.popularToursCache) {
+      return of(this.popularToursCache);
+    }
+
+    return this.http.get<Tour[]>(`${API_BASE_URL}/tours/popular`).pipe(
+      tap((tours) => this.popularToursCache = tours)
+    );
   }
 
   getTour(id: number): Observable<Tour> {
@@ -76,12 +86,28 @@ export class ToursService {
     return this.http.post<Booking>(`${API_BASE_URL}/bookings/${id}/cancel`, {});
   }
 
+  getBookingApprovals(): Observable<BookingApproval[]> {
+    return this.http.get<BookingApproval[]>(`${API_BASE_URL}/bookings/approval`);
+  }
+
+  approveBooking(id: number): Observable<BookingApproval> {
+    return this.http.post<BookingApproval>(`${API_BASE_URL}/bookings/${id}/approve`, {});
+  }
+
+  rejectBooking(id: number): Observable<BookingApproval> {
+    return this.http.post<BookingApproval>(`${API_BASE_URL}/bookings/${id}/reject`, {});
+  }
+
   createContactRequest(payload: ContactRequest): Observable<ContactResponse> {
     return this.http.post<ContactResponse>(`${API_BASE_URL}/contacts`, payload);
   }
 
   getAdminUsersOverview(): Observable<AdminUserOverview[]> {
     return this.http.get<AdminUserOverview[]>(`${API_BASE_URL}/admin/users-overview`);
+  }
+
+  createManager(payload: AdminManagerPayload): Observable<UserProfile> {
+    return this.http.post<UserProfile>(`${API_BASE_URL}/admin/managers`, payload);
   }
 
   getAdminToursOverview(): Observable<AdminTourOverview[]> {
