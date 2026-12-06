@@ -92,6 +92,28 @@ class Tour(models.Model):
 		return self.title
 
 
+class Favorite(models.Model):
+	user = models.ForeignKey(
+		settings.AUTH_USER_MODEL,
+		on_delete=models.CASCADE,
+		related_name="favorite_tours",
+	)
+	tour = models.ForeignKey(Tour, on_delete=models.CASCADE, related_name="favorites")
+	created_at = models.DateTimeField(auto_now_add=True)
+
+	class Meta:
+		ordering = ["-created_at", "-id"]
+		constraints = [
+			models.UniqueConstraint(
+				fields=["user", "tour"],
+				name="unique_user_tour_favorite",
+			)
+		]
+
+	def __str__(self):
+		return f"Favorite #{self.pk} - user {self.user_id}, tour {self.tour_id}"
+
+
 class Booking(models.Model):
 	STATUS_PENDING = "pending"
 	STATUS_CONFIRMED = "confirmed"

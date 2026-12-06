@@ -7,6 +7,7 @@
 .credit-row { display: flex; flex-wrap: wrap; gap: 7px; color: #819087; font-size: 11px; }
 .credit-row a { color: #61766c; }
 .heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.detail-actions { display: inline-flex; align-items: center; gap: 10px; }
 .heading-row h1 { margin-bottom: 9px; font-size: clamp(26px, 3vw, 38px); line-height: 1.12; }
 .price-chip { flex: 0 0 auto; padding: 10px 13px; border-radius: 12px; background: #e9f1eb; color: var(--color-primary); font-size: 16px; }
 .facts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
@@ -53,3 +54,4 @@
 @media (max-width: 560px) { .hero-media { min-height: 250px; } .hero-media img { height: 250px; } .facts-grid { grid-template-columns: 1fr 1fr; } .heading-row { flex-direction: column; } }
 @media (max-width: 1000px) { .review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .review-list { grid-template-columns: 1fr; } .review-arrow-previous { left: -22px; } .review-arrow-next { right: -22px; } }
+.detail-actions { display: inline-flex; align-items: center; gap: 10px; }

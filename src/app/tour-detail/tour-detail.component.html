@@ -32,7 +32,20 @@
             <h1 class="section-title">{{ i18n.localize(activeTour.name) }}</h1>
             <p class="section-text">{{ i18n.localize(activeTour.summary) }}</p>
           </div>
-          <strong class="price-chip">{{ i18n.formatNumber(activeTour.price) }} ₸</strong>
+          <div class="detail-actions">
+            <strong class="price-chip">{{ i18n.formatNumber(activeTour.price) }} ₸</strong>
+            <button
+              class="favorite-btn"
+              [class.active]="favorites.isFavorite(activeTour.id)"
+              type="button"
+              [disabled]="favoriteBusy()"
+              [attr.aria-label]="favorites.isFavorite(activeTour.id) ? i18n.t('favorites.remove') : i18n.t('favorites.add')"
+              [attr.title]="favorites.isFavorite(activeTour.id) ? i18n.t('favorites.remove') : i18n.t('favorites.add')"
+              (click)="toggleFavorite($event)"
+            >
+              <span aria-hidden="true">{{ favorites.isFavorite(activeTour.id) ? '♥' : '♡' }}</span>
+            </button>
+          </div>
         </div>
 
         <div class="facts-grid">

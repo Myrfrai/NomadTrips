@@ -82,6 +82,17 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 4px rgb(23 89 75 / 10%);
 }
 
+.card-actions { display: inline-flex; align-items: center; gap: 8px; }
+.favorite-btn {
+  display: inline-grid; width: 36px; height: 36px; place-items: center; padding: 0;
+  color: var(--color-muted); background: #fff; border: 1px solid var(--color-line);
+  border-radius: 50%; cursor: pointer; font-size: 20px; line-height: 1;
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.favorite-btn:hover { color: #b84d48; background: #fff5f2; border-color: #e5b9b2; transform: translateY(-1px); }
+.favorite-btn.active { color: #b84d48; background: #fff0ed; border-color: #efc5be; }
+.favorite-btn:disabled { cursor: wait; opacity: .55; transform: none; }
+
 @media (max-width: 1000px) { .destination-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .destination-grid { grid-template-columns: 1fr; } }
 

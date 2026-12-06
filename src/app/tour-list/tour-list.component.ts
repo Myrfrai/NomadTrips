@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { finalize, Observable } from 'rxjs';
 
+import { AuthService } from '../auth.service';
 import { getErrorKey, getErrorMessage } from '../core/api-error.util';
 import { Destination, SearchResponse, Tour, TourFilters } from '../core/api.models';
+import { FavoritesService } from '../favorites.service';
 import { I18nService } from '../i18n.service';
 import { ToursService } from '../tours.service';
 
@@ -25,6 +27,9 @@ const defaultFilters = (): TourFilters => ({
 })
 export class TourListComponent implements OnInit, OnDestroy {
   readonly i18n = inject(I18nService);
+  readonly auth = inject(AuthService);
+  readonly favorites = inject(FavoritesService);
+  private readonly router = inject(Router);
   private readonly toursService = inject(ToursService);
   private readonly pageSize = 3;
   private refreshTimer?: number;
@@ -45,16 +50,34 @@ export class TourListComponent implements OnInit, OnDestroy {
   readonly error = computed(() =>
     this.errorKey() ? this.i18n.t(this.errorKey()) : this.errorText()
   );
+  readonly favoriteBusyId = signal<number | null>(null);
 
   filters = defaultFilters();
 
   ngOnInit(): void {
+    this.favorites.load();
     this.loadTours();
     this.refreshTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         this.loadTours(false, true);
       }
     }, 30_000);
+  }
+
+  toggleFavorite(tourId: number, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login'], { queryParams: { redirectTo: '/' } });
+      return;
+    }
+    if (this.favoriteBusyId() === tourId) return;
+
+    this.favoriteBusyId.set(tourId);
+    const request = this.favorites.isFavorite(tourId)
+      ? this.favorites.remove(tourId)
+      : this.favorites.add(tourId);
+    request.pipe(finalize(() => this.favoriteBusyId.set(null))).subscribe({ error: () => undefined });
   }
 
   ngOnDestroy(): void {

@@ -14,6 +14,8 @@ import {
   ContactRequest,
   ContactResponse,
   Destination,
+  FavoriteMutationResponse,
+  FavoritesResponse,
   ReviewWritePayload,
   SearchResponse,
   SupportConversation,
@@ -65,6 +67,18 @@ export class ToursService {
 
   getTour(id: number): Observable<Tour> {
     return this.http.get<Tour>(`${API_BASE_URL}/tours/${id}`);
+  }
+
+  getFavorites(): Observable<FavoritesResponse> {
+    return this.http.get<FavoritesResponse>(`${API_BASE_URL}/favorites`);
+  }
+
+  addFavorite(tourId: number): Observable<FavoriteMutationResponse> {
+    return this.http.post<FavoriteMutationResponse>(`${API_BASE_URL}/favorites/${tourId}`, {});
+  }
+
+  removeFavorite(tourId: number): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/favorites/${tourId}`);
   }
 
   getTourReviews(id: number): Observable<TourReviewsResponse> {

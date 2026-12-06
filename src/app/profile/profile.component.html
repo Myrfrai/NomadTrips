@@ -53,6 +53,36 @@
         <p class="section-text">{{ i18n.t('home.loading') }}</p>
       </div>
     } @else {
+      <section class="section-card favorites-section">
+        <div class="favorites-head">
+          <div>
+            <h2>{{ i18n.t('favorites.title') }}</h2>
+            <p class="section-text">{{ i18n.t('favorites.subtitle') }}</p>
+          </div>
+          <span class="result-chip">{{ favorites.tours().length }}</span>
+        </div>
+        @if (favorites.tours().length) {
+          <div class="favorite-grid">
+            @for (tour of favorites.tours(); track tour.id) {
+              <article class="favorite-card">
+                <a [routerLink]="['/tour', tour.id]" class="favorite-card-link">
+                  <img [src]="tour.imageUrl" [alt]="i18n.localize(tour.imageAlt)" loading="lazy" />
+                  <div>
+                    <h3>{{ i18n.localize(tour.name) }}</h3>
+                    <p>{{ i18n.localize(tour.region) }}</p>
+                  </div>
+                </a>
+                <button class="secondary-btn" type="button" (click)="removeFavorite(tour.id)">
+                  {{ i18n.t('favorites.removeAction') }}
+                </button>
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="section-text">{{ i18n.t('favorites.empty') }}</p>
+        }
+      </section>
+
       @if (canApproveBookings()) {
         <section class="section-card admin-section">
           <h2>{{ i18n.t('admin.bookingApprovals') }}</h2>

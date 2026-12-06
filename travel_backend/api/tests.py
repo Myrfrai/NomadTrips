@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 
 from .assistant import answer_travel_question
 from .management.commands.seed_demo_tours import TOURS
-from .models import Destination, Tour
+from .models import Destination, Favorite, Tour
 from .tour_content import DEMO_TOUR_TRANSLATIONS, DEMO_TOUR_TRANSLATIONS_V1
 
 
@@ -82,7 +82,7 @@ class TravelAssistantAPITests(TestCase):
 class TourLocalizationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.owner = get_user_model().objects.create_user(username="tour-manager", is_staff=True)
+        cls.owner = get_user_model().objects.create_user(username="tour-manager", is_staff=True, is_superuser=True)
         cls.destination = Destination.objects.create(name="Charyn Canyon", country="Kazakhstan")
         cls.tour = Tour.objects.create(
             owner=cls.owner,
@@ -168,7 +168,7 @@ class TourLocalizationTests(TestCase):
 class AdminPanelPermissionTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.manager = get_user_model().objects.create_user(username="panel-manager", is_staff=True)
+        cls.manager = get_user_model().objects.create_user(username="panel-manager", is_staff=True, is_superuser=True)
         cls.traveler = get_user_model().objects.create_user(username="panel-traveler")
 
     def test_admin_overviews_are_manager_only(self):
@@ -215,3 +215,59 @@ class AdminPanelPermissionTests(TestCase):
         self.assertEqual(updated.status_code, 200)
         self.assertEqual(updated.data["name"]["en"], "Updated panel tour")
         self.assertEqual(client.delete(f"/api/tours/{tour_id}").status_code, 204)
+
+
+class FavoriteAPITests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.owner = user_model.objects.create_user(username="favorite-owner")
+        cls.traveler = user_model.objects.create_user(username="favorite-traveler")
+        cls.destination = Destination.objects.create(name="Favorite destination", country="Kazakhstan")
+        cls.tour = Tour.objects.create(
+            owner=cls.owner,
+            destination=cls.destination,
+            slug="favorite-tour",
+            title="Favorite tour",
+            summary="A route to save",
+            price="25000.00",
+            is_published=True,
+        )
+        cls.draft = Tour.objects.create(
+            owner=cls.owner,
+            destination=cls.destination,
+            slug="favorite-draft",
+            title="Draft tour",
+            price="25000.00",
+            is_published=False,
+        )
+
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.traveler)
+
+    def test_favorites_require_authentication(self):
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.get("/api/favorites").status_code, 401)
+
+    def test_user_can_add_list_and_remove_favorite(self):
+        created = self.client.post(f"/api/favorites/{self.tour.id}", {}, format="json")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data, {"isFavorite": True, "tourId": self.tour.id})
+
+        duplicate = self.client.post(f"/api/favorites/{self.tour.id}", {}, format="json")
+        self.assertEqual(duplicate.status_code, 200)
+        self.assertEqual(Favorite.objects.filter(user=self.traveler, tour=self.tour).count(), 1)
+
+        listed = self.client.get("/api/favorites")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(listed.data["tourIds"], [self.tour.id])
+        self.assertEqual(listed.data["tours"][0]["id"], self.tour.id)
+
+        self.assertEqual(self.client.delete(f"/api/favorites/{self.tour.id}").status_code, 204)
+        self.assertEqual(self.client.get("/api/favorites").data["tourIds"], [])
+
+    def test_unpublished_tour_cannot_be_favorited(self):
+        response = self.client.post(f"/api/favorites/{self.draft.id}", {}, format="json")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.data["messageKey"], "errors.tourNotFound")

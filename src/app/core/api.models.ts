@@ -65,6 +65,16 @@ export interface SearchResponse {
   destinations: Destination[];
 }
 
+export interface FavoritesResponse {
+  tourIds: number[];
+  tours: Tour[];
+}
+
+export interface FavoriteMutationResponse {
+  isFavorite: boolean;
+  tourId: number;
+}
+
 export interface BookingRequest {
   tourId: number;
   fullName: string;

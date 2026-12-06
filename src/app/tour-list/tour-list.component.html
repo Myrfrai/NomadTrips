@@ -122,10 +122,23 @@
                   <h3>{{ i18n.localize(tour.name) }}</h3>
                   <p>{{ i18n.localize(tour.region) }}</p>
                 </div>
-                <span class="rating">
-                  @if (tour.rating !== null) { ★ {{ tour.rating | number:'1.1-1' }} }
-                  @else { {{ i18n.t('reviews.noRating') }} }
-                </span>
+                <div class="card-actions">
+                  <span class="rating">
+                    @if (tour.rating !== null) { ★ {{ tour.rating | number:'1.1-1' }} }
+                    @else { {{ i18n.t('reviews.noRating') }} }
+                  </span>
+                  <button
+                    class="favorite-btn"
+                    [class.active]="favorites.isFavorite(tour.id)"
+                    type="button"
+                    [disabled]="favoriteBusyId() === tour.id"
+                    [attr.aria-label]="favorites.isFavorite(tour.id) ? i18n.t('favorites.remove') : i18n.t('favorites.add')"
+                    [attr.title]="favorites.isFavorite(tour.id) ? i18n.t('favorites.remove') : i18n.t('favorites.add')"
+                    (click)="toggleFavorite(tour.id, $event)"
+                  >
+                    <span aria-hidden="true">{{ favorites.isFavorite(tour.id) ? '♥' : '♡' }}</span>
+                  </button>
+                </div>
               </div>
 
               <p class="section-text">{{ i18n.localize(tour.summary) }}</p>

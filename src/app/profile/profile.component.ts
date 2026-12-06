@@ -19,6 +19,7 @@ import {
 } from '../core/api.models';
 import { I18nService } from '../i18n.service';
 import { ToursService } from '../tours.service';
+import { FavoritesService } from '../favorites.service';
 
 interface TourFormModel {
   id: number | null;
@@ -67,6 +68,7 @@ const createTourForm = (): TourFormModel => ({
 export class ProfileComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
+  readonly favorites = inject(FavoritesService);
   private readonly toursService = inject(ToursService);
   private readonly adminTourPageSize = 3;
 
@@ -120,7 +122,12 @@ export class ProfileComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    this.favorites.load();
     this.refreshDashboard();
+  }
+
+  removeFavorite(tourId: number): void {
+    this.favorites.remove(tourId).subscribe({ error: () => undefined });
   }
 
   refreshDashboard(): void {

@@ -12,6 +12,16 @@
 .profile-edit { display: grid; gap: 12px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--color-line); }
 .profile-edit h3 { margin: 0; color: var(--color-ink); }
 .bookings-column { display: grid; align-content: start; gap: 13px; }
+.favorites-section { display: grid; gap: 16px; padding: 22px; }
+.favorites-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.favorites-head h2 { margin: 0 0 5px; color: var(--color-ink); }
+.favorite-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 13px; }
+.favorite-card { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--color-line); border-radius: 14px; background: #fbfcf8; }
+.favorite-card-link { display: grid; gap: 10px; color: inherit; text-decoration: none; }
+.favorite-card-link img { width: 100%; height: 130px; object-fit: cover; border-radius: 10px; background: #e8eee8; }
+.favorite-card h3 { margin: 0; color: var(--color-ink); font-size: 16px; }
+.favorite-card p { margin: 5px 0 0; color: var(--color-muted); font-size: 13px; }
+.favorite-card .secondary-btn { width: 100%; min-height: 40px; padding: 8px 12px; }
 .booking-list { display: grid; gap: 14px; }
 .booking-review-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .booking-card { display: grid; gap: 14px; padding: 20px; }

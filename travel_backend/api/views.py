@@ -14,7 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import AccountProfile, Booking, ContactRequest, Destination, Review, SupportConversation, SupportMessage, Tour
+from .models import AccountProfile, Booking, ContactRequest, Destination, Favorite, Review, SupportConversation, SupportMessage, Tour
 from .assistant import answer_travel_question
 from .auth_flow import ChallengeError, challenge_payload, issue_challenge, resend_challenge, verify_challenge
 from .tour_content import LANGUAGES, TRANSLATED_TOUR_FIELDS, translated_field
@@ -175,6 +175,43 @@ class DestinationListAPIView(APIView):
     def get(self, request):
         destinations = Destination.objects.all().order_by("country", "name")
         return Response(DestinationSerializer(destinations, many=True).data, status=status.HTTP_200_OK)
+
+
+class FavoriteListAPIView(APIView):
+	permission_classes = [IsAuthenticated]
+
+	def get(self, request):
+		favorites = (
+			Favorite.objects.select_related("tour", "tour__destination", "tour__owner")
+			.filter(user=request.user, tour__is_published=True)
+			.order_by("-created_at", "-id")
+		)
+		tours = [favorite.tour for favorite in favorites]
+		return Response(
+			{
+				"tourIds": [tour.id for tour in tours],
+				"tours": TourSerializer(tours, many=True).data,
+			},
+			status=status.HTTP_200_OK,
+		)
+
+
+class FavoriteDetailAPIView(APIView):
+	permission_classes = [IsAuthenticated]
+
+	def post(self, request, tour_id):
+		tour = Tour.objects.filter(pk=tour_id, is_published=True).first()
+		if not tour:
+			return Response({"messageKey": "errors.tourNotFound"}, status=status.HTTP_404_NOT_FOUND)
+		_, created = Favorite.objects.get_or_create(user=request.user, tour=tour)
+		return Response(
+			{"isFavorite": True, "tourId": tour.id},
+			status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+		)
+
+	def delete(self, request, tour_id):
+		Favorite.objects.filter(user=request.user, tour_id=tour_id).delete()
+		return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def _published_tours(search="", language="en", region="", season="", max_price=None):

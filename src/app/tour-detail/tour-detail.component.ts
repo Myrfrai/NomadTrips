@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 
 import { AuthService } from '../auth.service';
 import { BookingFormComponent } from '../booking-form/booking-form.component';
@@ -9,6 +10,7 @@ import { getErrorKey, getErrorMessage } from '../core/api-error.util';
 import { Tour, TourReview } from '../core/api.models';
 import { I18nService } from '../i18n.service';
 import { ToursService } from '../tours.service';
+import { FavoritesService } from '../favorites.service';
 
 @Component({
   selector: 'app-tour-detail',
@@ -20,7 +22,9 @@ import { ToursService } from '../tours.service';
 export class TourDetailComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
+  readonly favorites = inject(FavoritesService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly toursService = inject(ToursService);
   private readonly reviewsPerPage = 3;
 
@@ -42,6 +46,7 @@ export class TourDetailComponent implements OnInit {
   readonly reviewSubmitting = signal(false);
   readonly reviewSuccess = signal('');
   readonly reviewError = signal('');
+  readonly favoriteBusy = signal(false);
   readonly loading = signal(false);
   readonly errorKey = signal('');
   readonly errorText = signal('');
@@ -52,6 +57,7 @@ export class TourDetailComponent implements OnInit {
   reviewComment = '';
 
   ngOnInit(): void {
+    this.favorites.load();
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
       if (id) {
@@ -67,6 +73,22 @@ export class TourDetailComponent implements OnInit {
         this.loadReviews(id);
       }
     });
+  }
+
+  toggleFavorite(event: Event): void {
+    event.preventDefault();
+    const tourId = this.tour()?.id;
+    if (!tourId || this.favoriteBusy()) return;
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login'], { queryParams: { redirectTo: this.router.url } });
+      return;
+    }
+
+    this.favoriteBusy.set(true);
+    const request = this.favorites.isFavorite(tourId)
+      ? this.favorites.remove(tourId)
+      : this.favorites.add(tourId);
+    request.pipe(finalize(() => this.favoriteBusy.set(false))).subscribe({ error: () => undefined });
   }
 
   private loadTour(id: number, showLoading = true): void {
