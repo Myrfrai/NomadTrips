@@ -49,8 +49,16 @@
             <strong>{{ i18n.localize(activeTour.duration) }}</strong>
           </div>
           <div>
+            <span>{{ i18n.t('home.season') }}</span>
+            <strong>{{ i18n.localize(activeTour.season) }}</strong>
+          </div>
+          <div>
             <span>{{ i18n.t('detail.rating') }}</span>
-            <strong>★ {{ activeTour.rating }}</strong>
+            @if (activeTour.rating !== null) {
+              <strong>★ {{ activeTour.rating | number:'1.1-1' }}</strong>
+            } @else {
+              <strong>{{ i18n.t('reviews.noRating') }}</strong>
+            }
           </div>
         </div>
 
@@ -82,6 +90,7 @@
           [tourId]="activeTour.id"
           [tourPrice]="activeTour.price"
           [tourName]="i18n.localize(activeTour.name)"
+          [tourSeasonKey]="activeTour.seasonKey"
         ></app-booking-form>
       } @else {
         <div class="login-box">
@@ -91,6 +100,95 @@
         </div>
       }
     </aside>
+  </section>
+
+  <section class="reviews-panel section-card">
+    <header class="reviews-header">
+      <div>
+        <h2>{{ i18n.t('reviews.title') }}</h2>
+        @if (activeTour.rating !== null) {
+          <p class="section-text">★ {{ activeTour.rating | number:'1.1-1' }} · {{ activeTour.reviewCount }} {{ i18n.t('reviews.count') }}</p>
+        } @else {
+          <p class="section-text">{{ i18n.t('reviews.noRating') }}</p>
+        }
+      </div>
+    </header>
+
+    @if (reviewFormVisible()) {
+      <form class="review-form" (ngSubmit)="submitReview()">
+        @if (editingReviewId()) {
+          <h3>{{ i18n.t('reviews.editTitle') }}</h3>
+        }
+        <label>
+          {{ i18n.t('reviews.rating') }}
+          <input type="number" name="reviewRating" min="1" max="5" step="0.1" [(ngModel)]="reviewRating" required />
+        </label>
+        <label>
+          {{ i18n.t('reviews.comment') }}
+          <textarea name="reviewComment" rows="3" minlength="2" maxlength="100" [(ngModel)]="reviewComment" required></textarea>
+        </label>
+        <button class="primary-btn" type="submit" [disabled]="reviewSubmitting()">
+          {{ reviewSubmitting() ? i18n.t('reviews.sending') : editingReviewId() ? i18n.t('reviews.saveChanges') : i18n.t('reviews.submit') }}
+        </button>
+        @if (editingReviewId()) {
+          <button class="secondary-btn" type="button" (click)="cancelReviewEdit()">{{ i18n.t('reviews.cancelEdit') }}</button>
+        }
+      </form>
+    } @else if (hasReviewed()) {
+      <p class="review-notice">{{ i18n.t('reviews.alreadyReviewed') }}</p>
+    }
+
+    @if (reviewError()) {
+      <p class="error-message">{{ reviewError() }}</p>
+    }
+    @if (reviewSuccess()) {
+      <p class="success-message">{{ i18n.t(reviewSuccess()) }}</p>
+    }
+    @if (reviewsLoading()) {
+      <p class="section-text">{{ i18n.t('reviews.loading') }}</p>
+    } @else if (reviews().length) {
+      <div class="review-carousel">
+        @if (reviewPageCount() > 1) {
+          <button class="review-carousel-arrow review-arrow-previous" type="button" [attr.aria-label]="i18n.t('reviews.carousel.previous')" (click)="previousReviewPage()">
+            <span aria-hidden="true">←</span>
+          </button>
+          <button class="review-carousel-arrow review-arrow-next" type="button" [attr.aria-label]="i18n.t('reviews.carousel.next')" (click)="nextReviewPage()">
+            <span aria-hidden="true">→</span>
+          </button>
+        }
+        <div class="review-list">
+          @for (review of visibleReviews(); track review.id) {
+            <article class="review-card">
+              <div class="review-heading">
+                <strong>{{ review.authorName || i18n.t('reviews.anonymous') }}</strong>
+                <span>★ {{ review.rating | number:'1.1-1' }}</span>
+              </div>
+              <p>{{ review.comment }}</p>
+              <time [attr.datetime]="review.createdAt">{{ i18n.formatDate(review.createdAt) }}</time>
+              @if (canEditReview() && review.isOwn) {
+                <button class="review-edit-btn" type="button" (click)="editReview(review)">{{ i18n.t('reviews.edit') }}</button>
+              }
+            </article>
+          }
+        </div>
+      </div>
+      @if (reviewPageCount() > 1) {
+        <nav class="review-pagination" [attr.aria-label]="i18n.t('reviews.carousel.navigation')">
+          @for (pageIndex of reviewPageIndexes(); track pageIndex) {
+            <button
+              class="review-dot"
+              [class.active]="reviewPage() === pageIndex"
+              [attr.aria-label]="i18n.t('reviews.carousel.page') + ' ' + (pageIndex + 1)"
+              [attr.aria-current]="reviewPage() === pageIndex ? 'page' : null"
+              type="button"
+              (click)="selectReviewPage(pageIndex)"
+            ></button>
+          }
+        </nav>
+      }
+    } @else {
+      <p class="section-text">{{ i18n.t('reviews.empty') }}</p>
+    }
   </section>
 
   <a class="back-link" [routerLink]="['/']">{{ i18n.t('detail.back') }}</a>

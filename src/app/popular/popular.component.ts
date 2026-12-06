@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { getErrorKey, getErrorMessage } from '../core/api-error.util';
@@ -17,8 +17,16 @@ import { ToursService } from '../tours.service';
 export class PopularComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly toursService = inject(ToursService);
+  private readonly pageSize = 3;
 
   readonly tours = signal<Tour[]>([]);
+  readonly currentPage = signal(0);
+  readonly pageCount = computed(() => Math.ceil(this.tours().length / this.pageSize));
+  readonly pageIndexes = computed(() => Array.from({ length: this.pageCount() }, (_, index) => index));
+  readonly visibleTours = computed(() => {
+    const start = this.currentPage() * this.pageSize;
+    return this.tours().slice(start, start + this.pageSize);
+  });
   readonly loading = signal(false);
   readonly errorKey = signal('');
   readonly errorText = signal('');
@@ -30,14 +38,15 @@ export class PopularComponent implements OnInit {
     this.loadPopular();
   }
 
-  loadPopular(): void {
-    this.loading.set(true);
+  loadPopular(forceRefresh = false): void {
+    this.loading.set(this.tours().length === 0);
     this.errorKey.set('');
     this.errorText.set('');
 
-    this.toursService.getPopularTours().subscribe({
+    this.toursService.getPopularTours(forceRefresh).subscribe({
       next: (tours) => {
         this.tours.set(tours);
+        this.currentPage.set(Math.min(this.currentPage(), Math.max(this.pageCount() - 1, 0)));
         this.loading.set(false);
       },
       error: (error) => {
@@ -50,5 +59,37 @@ export class PopularComponent implements OnInit {
         this.loading.set(false);
       }
     });
+  }
+
+  selectPage(page: number): void {
+    if (page >= 0 && page < this.pageCount()) this.currentPage.set(page);
+  }
+
+  previousPage(): void {
+    const count = this.pageCount();
+    if (count > 1) this.currentPage.update((page) => (page - 1 + count) % count);
+  }
+
+  nextPage(): void {
+    const count = this.pageCount();
+    if (count > 1) this.currentPage.update((page) => (page + 1) % count);
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onCarouselKeydown(event: KeyboardEvent): void {
+    if (this.pageCount() < 2 || event.altKey || event.ctrlKey || event.metaKey) return;
+
+    const target = event.target;
+    if (target instanceof HTMLElement && (
+      target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)
+    )) return;
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.previousPage();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.nextPage();
+    }
   }
 }

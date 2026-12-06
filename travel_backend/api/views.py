@@ -1,18 +1,20 @@
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
-from django.db.models import Q
+from django.db import IntegrityError, transaction
+from django.db.models import Avg, Count, Q
+from decimal import Decimal
 from uuid import UUID
 from google.genai.errors import APIError
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
-from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import AccountProfile, Booking, ContactRequest, Destination, Tour
+from .models import AccountProfile, Booking, ContactRequest, Destination, Review, SupportConversation, SupportMessage, Tour
 from .assistant import answer_travel_question
 from .auth_flow import ChallengeError, challenge_payload, issue_challenge, resend_challenge, verify_challenge
 from .tour_content import LANGUAGES, TRANSLATED_TOUR_FIELDS, translated_field
@@ -20,8 +22,10 @@ from .serializers import (
     AdminTourOverviewSerializer,
     AdminUserOverviewSerializer,
     AccountProfileUpdateSerializer,
+    AdminManagerCreateSerializer,
     AvatarUploadSerializer,
     BookingCreateSerializer,
+    BookingApprovalSerializer,
     BookingSerializer,
     ContactRequestSerializer,
     DestinationSerializer,
@@ -31,6 +35,12 @@ from .serializers import (
     REGION_NAMES,
     SEASON_NAMES,
     TOUR_TRANSLATIONS,
+    ReviewCreateSerializer,
+    ReviewSerializer,
+    SupportConversationCreateSerializer,
+    SupportConversationSerializer,
+    SupportMessageCreateSerializer,
+    SupportMessageSerializer,
     TourSerializer,
     TourWriteSerializer,
     user_to_profile,
@@ -214,7 +224,10 @@ def _published_tours(search="", language="en", region="", season="", max_price=N
             tours = tours.filter(price__lte=float(max_price))
         except (TypeError, ValueError):
             pass
-    return tours
+    return tours.annotate(
+        review_average=Avg("reviews__rating"),
+        review_count=Count("reviews__id"),
+    )
 
 
 class SearchAPIView(APIView):
@@ -273,7 +286,7 @@ class TourListCreateAPIView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request):
-        if not request.user.is_staff:
+        if not request.user.is_superuser:
             return Response({"detail": "Only admins can create tours"}, status=status.HTTP_403_FORBIDDEN)
         serializer = TourWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -287,7 +300,12 @@ class PopularToursAPIView(APIView):
     def get(self, request):
         tours = (
             Tour.objects.select_related("destination", "owner")
-            .filter(is_published=True, popular=True)
+            .filter(is_published=True)
+            .annotate(
+                review_average=Avg("reviews__rating"),
+                review_count=Count("reviews__id"),
+            )
+            .filter(review_average__gte=Decimal("4.5"))
             .order_by("-created_at")
         )
         serializer = TourSerializer(tours, many=True)
@@ -299,7 +317,10 @@ class TourDetailAPIView(APIView):
 
     def get_object(self, pk):
         try:
-            return Tour.objects.get(pk=pk)
+            return Tour.objects.annotate(
+                review_average=Avg("reviews__rating"),
+                review_count=Count("reviews__id"),
+            ).get(pk=pk)
         except Tour.DoesNotExist:
             return None
 
@@ -314,7 +335,7 @@ class TourDetailAPIView(APIView):
         tour = self.get_object(pk)
         if tour is None:
             return Response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
-        if not request.user.is_staff:
+        if not request.user.is_superuser:
             return Response({"detail": "Only admins can update tours"}, status=status.HTTP_403_FORBIDDEN)
         serializer = TourWriteSerializer(tour, data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -325,10 +346,113 @@ class TourDetailAPIView(APIView):
         tour = self.get_object(pk)
         if tour is None:
             return Response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
-        if not request.user.is_staff:
+        if not request.user.is_superuser:
             return Response({"detail": "Only admins can delete tours"}, status=status.HTTP_403_FORBIDDEN)
         tour.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _may_write_review(user):
+    if not user or not user.is_authenticated or user.is_superuser or user.is_staff:
+        return False
+    role = AccountProfile.objects.filter(user=user).values_list("role", flat=True).first()
+    return role != AccountProfile.ROLE_MANAGER
+
+
+class TourReviewsAPIView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        tour = Tour.objects.filter(pk=pk, is_published=True).first()
+        if tour is None:
+            return Response({"messageKey": "errors.tourNotFound"}, status=status.HTTP_404_NOT_FOUND)
+
+        user = request.user
+        has_reviewed = bool(
+            user.is_authenticated and Review.objects.filter(tour=tour, user=user).exists()
+        )
+        can_review = bool(
+            _may_write_review(user)
+            and Booking.objects.filter(tour=tour, user=user, status=Booking.STATUS_CONFIRMED).exists()
+            and not has_reviewed
+        )
+        can_edit_review = bool(
+            _may_write_review(user)
+            and has_reviewed
+            and Booking.objects.filter(tour=tour, user=user, status=Booking.STATUS_CONFIRMED).exists()
+        )
+        reviews = Review.objects.select_related("user").filter(tour=tour).order_by("-created_at", "-id")
+        return Response(
+            {
+                "reviews": ReviewSerializer(reviews, many=True, context={"request": request}).data,
+                "canReview": can_review,
+                "canEditReview": can_edit_review,
+                "hasReviewed": has_reviewed,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request, pk):
+        if not request.user.is_authenticated:
+            return Response({"messageKey": "errors.authRequired"}, status=status.HTTP_401_UNAUTHORIZED)
+        if not _may_write_review(request.user):
+            return Response({"messageKey": "reviews.errors.travelerOnly"}, status=status.HTTP_403_FORBIDDEN)
+
+        tour = Tour.objects.filter(pk=pk, is_published=True).first()
+        if tour is None:
+            return Response({"messageKey": "errors.tourNotFound"}, status=status.HTTP_404_NOT_FOUND)
+        serializer = ReviewCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not Booking.objects.filter(
+            tour=tour,
+            user=request.user,
+            status=Booking.STATUS_CONFIRMED,
+        ).exists():
+            return Response({"messageKey": "reviews.errors.bookingRequired"}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            with transaction.atomic():
+                review = Review.objects.create(
+                    tour=tour,
+                    user=request.user,
+                    rating=serializer.validated_data["rating"],
+                    comment=serializer.validated_data["comment"],
+                )
+        except IntegrityError:
+            return Response({"messageKey": "reviews.errors.alreadyReviewed"}, status=status.HTTP_409_CONFLICT)
+
+        return Response(
+            ReviewSerializer(review, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ReviewDetailAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        if not _may_write_review(request.user):
+            return Response({"messageKey": "reviews.errors.travelerOnly"}, status=status.HTTP_403_FORBIDDEN)
+
+        review = Review.objects.select_related("tour").filter(pk=pk, user=request.user).first()
+        if review is None:
+            return Response({"messageKey": "errors.bookingNotFound"}, status=status.HTTP_404_NOT_FOUND)
+        if not Booking.objects.filter(
+            tour=review.tour,
+            user=request.user,
+            status=Booking.STATUS_CONFIRMED,
+        ).exists():
+            return Response({"messageKey": "reviews.errors.bookingRequired"}, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = ReviewCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        review.rating = serializer.validated_data["rating"]
+        review.comment = serializer.validated_data["comment"]
+        review.save(update_fields=["rating", "comment"])
+        return Response(
+            ReviewSerializer(review, context={"request": request}).data,
+            status=status.HTTP_200_OK,
+        )
 
 
 class BookingListCreateAPIView(APIView):
@@ -346,6 +470,10 @@ class BookingListCreateAPIView(APIView):
         if not tour:
             return Response({"message": "Tour not found", "messageKey": "errors.tourNotFound"}, status=status.HTTP_404_NOT_FOUND)
 
+        travel_date = serializer.validated_data["travelDate"]
+        if tour.season_key.lower() != "all" and travel_date.month in (12, 1, 2):
+            raise serializers.ValidationError({"messageKey": "booking.errors.winterUnavailable"})
+
         travelers = serializer.validated_data["travelers"]
         booking = Booking.objects.create(
             tour=tour,
@@ -358,6 +486,54 @@ class BookingListCreateAPIView(APIView):
             total_price=tour.price * travelers,
         )
         return Response(BookingSerializer(booking).data, status=status.HTTP_201_CREATED)
+
+
+class IsBookingApprover(BasePermission):
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+        if request.user.is_superuser:
+            return True
+        return AccountProfile.objects.filter(
+            user=request.user,
+            role=AccountProfile.ROLE_MANAGER,
+        ).exists()
+
+
+class IsSuperuser(BasePermission):
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated and request.user.is_superuser)
+
+
+class BookingApprovalAPIView(APIView):
+    permission_classes = [IsAuthenticated, IsBookingApprover]
+
+    def get(self, request):
+        bookings = Booking.objects.select_related("tour", "user").filter(
+            status=Booking.STATUS_PENDING,
+        ).order_by("created_at")
+        return Response(BookingApprovalSerializer(bookings, many=True).data, status=status.HTTP_200_OK)
+
+    def post(self, request, pk):
+        return self._review_booking(request, pk, Booking.STATUS_CONFIRMED)
+
+    def _review_booking(self, request, pk, new_status):
+        with transaction.atomic():
+            booking = Booking.objects.select_for_update().select_related("tour", "user").filter(pk=pk).first()
+            if not booking:
+                return Response({"messageKey": "errors.bookingNotFound"}, status=status.HTTP_404_NOT_FOUND)
+            if booking.user_id == request.user.id:
+                return Response({"messageKey": "errors.bookingSelfApproval"}, status=status.HTTP_403_FORBIDDEN)
+            if booking.status != Booking.STATUS_PENDING:
+                return Response({"messageKey": "errors.bookingAlreadyReviewed"}, status=status.HTTP_409_CONFLICT)
+            booking.status = new_status
+            booking.save(update_fields=["status"])
+        return Response(BookingApprovalSerializer(booking).data, status=status.HTTP_200_OK)
+
+
+class BookingRejectionAPIView(BookingApprovalAPIView):
+    def post(self, request, pk):
+        return self._review_booking(request, pk, Booking.STATUS_REJECTED)
 
 
 class MyBookingsAPIView(APIView):
@@ -391,6 +567,110 @@ class ContactsCreateAPIView(APIView):
         inquiry = ContactRequest.objects.create(**serializer.validated_data)
         return Response(
             {"id": inquiry.id, "message": ""},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+def _is_support_agent(user):
+    return bool(
+        user.is_authenticated
+        and (user.is_superuser or AccountProfile.objects.filter(user=user, role=AccountProfile.ROLE_MANAGER).exists())
+    )
+
+
+class SupportConversationListCreateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        conversations = SupportConversation.objects.select_related("user", "assigned_manager").prefetch_related(
+            "messages__sender"
+        )
+        if request.user.is_superuser:
+            pass
+        elif _is_support_agent(request.user):
+            conversations = conversations.filter(Q(assigned_manager__isnull=True) | Q(assigned_manager=request.user))
+        else:
+            conversations = conversations.filter(user=request.user)[:1]
+        return Response(
+            SupportConversationSerializer(conversations, many=True, context={"request": request}).data,
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        if request.user.is_staff or _is_support_agent(request.user):
+            return Response({"messageKey": "support.errors.travelerOnly"}, status=status.HTTP_403_FORBIDDEN)
+        serializer = SupportConversationCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        conversation = SupportConversation.objects.filter(user=request.user).first()
+        if conversation is None:
+            try:
+                with transaction.atomic():
+                    conversation = SupportConversation.objects.create(user=request.user)
+                    SupportMessage.objects.create(
+                        conversation=conversation,
+                        sender=request.user,
+                        text=serializer.validated_data["question"],
+                    )
+            except IntegrityError:
+                conversation = SupportConversation.objects.filter(user=request.user).first()
+                if conversation is None:
+                    raise
+        conversation = SupportConversation.objects.select_related("user", "assigned_manager").prefetch_related(
+            "messages__sender"
+        ).get(pk=conversation.pk)
+        return Response(
+            SupportConversationSerializer(conversation, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class SupportConversationMessagesAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _get_accessible_conversation(self, request, pk):
+        conversation = SupportConversation.objects.select_related("user", "assigned_manager").filter(pk=pk).first()
+        if conversation is None:
+            return None, Response({"messageKey": "support.errors.notFound"}, status=status.HTTP_404_NOT_FOUND)
+        if _is_support_agent(request.user):
+            if (
+                not request.user.is_superuser
+                and conversation.assigned_manager_id is not None
+                and conversation.assigned_manager_id != request.user.id
+            ):
+                return None, Response({"messageKey": "support.errors.forbidden"}, status=status.HTTP_403_FORBIDDEN)
+            return conversation, None
+        if conversation.user_id != request.user.id:
+            return None, Response({"messageKey": "support.errors.forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        return conversation, None
+
+    def get(self, request, pk):
+        conversation, error = self._get_accessible_conversation(request, pk)
+        if error:
+            return error
+        messages = conversation.messages.select_related("sender").all()
+        return Response(
+            SupportMessageSerializer(messages, many=True, context={"request": request}).data,
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request, pk):
+        conversation, error = self._get_accessible_conversation(request, pk)
+        if error:
+            return error
+        serializer = SupportMessageCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            if _is_support_agent(request.user) and not request.user.is_superuser and conversation.assigned_manager_id is None:
+                conversation.assigned_manager = request.user
+                conversation.save(update_fields=["assigned_manager"])
+            message = SupportMessage.objects.create(
+                conversation=conversation,
+                sender=request.user,
+                text=serializer.validated_data["text"],
+            )
+            conversation.save(update_fields=["updated_at"])
+        return Response(
+            SupportMessageSerializer(message, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
 
@@ -433,7 +713,7 @@ class TravelAssistantAPIView(APIView):
 
 
 class AdminUsersOverviewAPIView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperuser]
 
     def get(self, request):
         data = []
@@ -457,7 +737,11 @@ class AdminUsersOverviewAPIView(APIView):
                     "id": user.id,
                     "email": user.email,
                     "username": user.username,
-                    "role": "manager" if user.is_staff else "traveler",
+                    "role": (
+                        "admin" if user.is_superuser
+                        else user.account_profile.role if hasattr(user, "account_profile")
+                        else "traveler"
+                    ),
                     "ownedTours": owned_tours,
                     "bookedTours": booked_tours,
                 }
@@ -466,11 +750,27 @@ class AdminUsersOverviewAPIView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+class AdminManagerCreateAPIView(APIView):
+    permission_classes = [IsSuperuser]
+
+    def post(self, request):
+        serializer = AdminManagerCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(user_to_profile(user, request), status=status.HTTP_201_CREATED)
+
+
 class AdminToursOverviewAPIView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperuser]
 
     def get(self, request):
-        tours = Tour.objects.select_related("owner", "destination").prefetch_related("bookings").all().order_by("id")
+        tours = (
+            Tour.objects.select_related("owner", "destination")
+            .prefetch_related("bookings")
+            .annotate(review_average=Avg("reviews__rating"), review_count=Count("reviews__id"))
+            .all()
+            .order_by("id")
+        )
         data = [
             {
                 "id": tour.id,
@@ -508,8 +808,9 @@ class AdminToursOverviewAPIView(APIView):
                 "seasonKey": tour.season_key,
                 "durationText": tour.duration_text,
                 "departureCity": tour.departure_city,
-                "rating": tour.rating,
-                "popular": tour.popular,
+                "rating": round(float(tour.review_average), 1) if tour.review_average is not None else None,
+                "reviewCount": tour.review_count,
+                "popular": tour.review_average is not None and tour.review_average >= Decimal("4.5"),
                 "heroLabel": tour.hero_label,
                 "imageUrl": tour.image_url,
                 "isPublished": tour.is_published,

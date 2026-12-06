@@ -89,6 +89,24 @@
 
     @if (tours().length) {
     <div class="tour-carousel">
+      @if (pageCount() > 1) {
+        <button
+          class="carousel-arrow carousel-arrow-previous"
+          type="button"
+          [attr.aria-label]="i18n.t('home.carousel.previous')"
+          (click)="previousPage()"
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+        <button
+          class="carousel-arrow carousel-arrow-next"
+          type="button"
+          [attr.aria-label]="i18n.t('home.carousel.next')"
+          (click)="nextPage()"
+        >
+          <span aria-hidden="true">→</span>
+        </button>
+      }
       <div class="tour-grid">
         @for (tour of visibleTours(); track tour.id) {
           <article class="tour-card section-card">
@@ -104,7 +122,10 @@
                   <h3>{{ i18n.localize(tour.name) }}</h3>
                   <p>{{ i18n.localize(tour.region) }}</p>
                 </div>
-                <span class="rating">★ {{ tour.rating }}</span>
+                <span class="rating">
+                  @if (tour.rating !== null) { ★ {{ tour.rating | number:'1.1-1' }} }
+                  @else { {{ i18n.t('reviews.noRating') }} }
+                </span>
               </div>
 
               <p class="section-text">{{ i18n.localize(tour.summary) }}</p>

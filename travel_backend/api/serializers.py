@@ -1,7 +1,15 @@
+import re
+from datetime import timedelta
+from decimal import Decimal, ROUND_HALF_UP
+
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Avg, Count
+from django.utils import timezone
 from rest_framework import serializers
 
-from .models import AccountProfile, Booking, ContactRequest, Destination, Tour
+from .models import AccountProfile, Booking, ContactRequest, Destination, Review, SupportConversation, SupportMessage, Tour
 from .tour_content import LANGUAGES, TRANSLATED_TOUR_FIELDS, photo_credit, translated_field
 
 
@@ -185,8 +193,8 @@ SEASON_NAMES = {
 
 def user_to_profile(user, request=None):
     full_name = (user.get_full_name() or user.username).strip()
-    role = "manager" if user.is_staff else "traveler"
     profile, _ = AccountProfile.objects.get_or_create(user=user)
+    role = "admin" if user.is_superuser else profile.role
     avatar_url = profile.avatar.url if profile.avatar else ""
     if avatar_url and request:
         avatar_url = request.build_absolute_uri(avatar_url)
@@ -228,6 +236,47 @@ class AccountProfileUpdateSerializer(serializers.Serializer):
             if field in data:
                 setattr(profile, field, data[field].strip())
         profile.save()
+        return user
+
+
+class AdminManagerCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, min_length=8, max_length=128)
+
+    def validate_email(self, value):
+        email = value.strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError("A user with this email already exists")
+        return email
+
+    def validate_password(self, value):
+        email = self.initial_data.get("email", "").strip().lower()
+        password_user = User(username=email[:150], email=email)
+        try:
+            validate_password(value, password_user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
+        return value
+
+    def create(self, validated_data):
+        email = validated_data["email"]
+        username_base = re.sub(r"[^a-zA-Z0-9_.@+-]", "-", email.split("@", 1)[0])[:120] or "manager"
+        username = username_base
+        suffix = 1
+        while User.objects.filter(username__iexact=username).exists():
+            suffix += 1
+            username = f"{username_base[:110]}-{suffix}"
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=validated_data["password"],
+            is_staff=False,
+            is_superuser=False,
+        )
+        profile, _ = AccountProfile.objects.get_or_create(user=user)
+        profile.role = AccountProfile.ROLE_MANAGER
+        profile.save(update_fields=["role"])
         return user
 
 
@@ -309,6 +358,9 @@ class TourSerializer(serializers.ModelSerializer):
     photoAttribution = serializers.SerializerMethodField()
     highlights = serializers.SerializerMethodField()
     includes = serializers.SerializerMethodField()
+    rating = serializers.SerializerMethodField()
+    popular = serializers.SerializerMethodField()
+    reviewCount = serializers.SerializerMethodField()
 
     class Meta:
         model = Tour
@@ -325,6 +377,7 @@ class TourSerializer(serializers.ModelSerializer):
             "departure",
             "rating",
             "popular",
+            "reviewCount",
             "hero_label",
             "image_url",
             "imageAlt",
@@ -354,6 +407,7 @@ class TourSerializer(serializers.ModelSerializer):
             "price": float(data["price"]),
             "rating": data["rating"],
             "popular": data["popular"],
+            "reviewCount": data["reviewCount"],
             "heroLabel": self.get_heroLabel(instance),
             "imageUrl": data["image_url"],
             "imageAlt": data["imageAlt"],
@@ -379,6 +433,29 @@ class TourSerializer(serializers.ModelSerializer):
 
     def get_departure(self, obj):
         return localized_tour_value(obj, "departure", obj.departure_city)
+
+    def _review_stats(self, obj):
+        stats = getattr(obj, "_review_stats_cache", None)
+        if stats is None:
+            if hasattr(obj, "review_average") and hasattr(obj, "review_count"):
+                stats = (obj.review_average, obj.review_count)
+            else:
+                aggregate = obj.reviews.aggregate(average=Avg("rating"), count=Count("id"))
+                stats = (aggregate["average"], aggregate["count"])
+            obj._review_stats_cache = stats
+        return stats
+
+    def get_rating(self, obj):
+        average, _ = self._review_stats(obj)
+        return float(Decimal(average).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)) if average is not None else None
+
+    def get_popular(self, obj):
+        average, _ = self._review_stats(obj)
+        return average is not None and Decimal(average) >= Decimal("4.5")
+
+    def get_reviewCount(self, obj):
+        _, count = self._review_stats(obj)
+        return count
 
     def get_imageAlt(self, obj):
         return self.get_name(obj)
@@ -412,7 +489,6 @@ class TourWriteSerializer(serializers.ModelSerializer):
     duration_text = serializers.CharField(min_length=2, max_length=120)
     departure_city = serializers.CharField(min_length=2, max_length=120)
     price = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
-    rating = serializers.FloatField(min_value=0, max_value=5)
     hero_label = serializers.CharField(min_length=2, max_length=120)
     image_url = serializers.CharField(required=False, allow_blank=True, max_length=255)
     translations = serializers.JSONField(required=False)
@@ -432,8 +508,6 @@ class TourWriteSerializer(serializers.ModelSerializer):
             "duration_text",
             "departure_city",
             "price",
-            "rating",
-            "popular",
             "hero_label",
             "image_url",
             "is_published",
@@ -533,6 +607,27 @@ class BookingSerializer(serializers.ModelSerializer):
         return localized_tour_value(obj.tour, "title", obj.tour.title)
 
 
+class BookingApprovalSerializer(serializers.ModelSerializer):
+    userId = serializers.IntegerField(source="user.id", read_only=True)
+    tourId = serializers.IntegerField(source="tour.id", read_only=True)
+    tourName = serializers.SerializerMethodField()
+    customerName = serializers.CharField(source="full_name", read_only=True)
+    customerEmail = serializers.EmailField(source="user.email", read_only=True)
+    travelDate = serializers.DateField(source="travel_date", read_only=True)
+    totalPrice = serializers.DecimalField(source="total_price", max_digits=12, decimal_places=2, read_only=True)
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+
+    class Meta:
+        model = Booking
+        fields = [
+            "id", "userId", "tourId", "tourName", "customerName", "customerEmail", "phone",
+            "travelers", "travelDate", "totalPrice", "status", "createdAt", "comment",
+        ]
+
+    def get_tourName(self, obj):
+        return localized_tour_value(obj.tour, "title", obj.tour.title)
+
+
 class BookingCreateSerializer(serializers.Serializer):
     tourId = serializers.IntegerField()
     fullName = serializers.CharField(min_length=2, max_length=120)
@@ -541,6 +636,14 @@ class BookingCreateSerializer(serializers.Serializer):
     travelDate = serializers.DateField()
     comment = serializers.CharField(required=False, allow_blank=True, max_length=300)
 
+    def validate(self, attrs):
+        today = timezone.localdate()
+        travel_date = attrs["travelDate"]
+
+        if travel_date < today + timedelta(days=1):
+            raise serializers.ValidationError({"messageKey": "booking.errors.dateFuture"})
+        return attrs
+
     def validate_phone(self, value):
         phone = value.strip()
         if not phone.startswith("+") and not phone.isdigit():
@@ -548,6 +651,44 @@ class BookingCreateSerializer(serializers.Serializer):
         if phone.startswith("+") and not phone[1:].isdigit():
             raise serializers.ValidationError("Phone must contain only digits after +")
         return phone
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    rating = serializers.DecimalField(
+        max_digits=2,
+        decimal_places=1,
+        min_value=Decimal("1.0"),
+        max_value=Decimal("5.0"),
+        coerce_to_string=False,
+    )
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+    authorName = serializers.SerializerMethodField()
+    isOwn = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Review
+        fields = ["id", "rating", "comment", "createdAt", "authorName", "isOwn"]
+        read_only_fields = ["id", "createdAt"]
+
+    def get_authorName(self, obj):
+        if obj.user_id is None:
+            return None
+        return (obj.user.get_full_name() or obj.user.username).strip()
+
+    def get_isOwn(self, obj):
+        request = self.context.get("request")
+        return bool(request and request.user.is_authenticated and obj.user_id == request.user.id)
+
+
+class ReviewCreateSerializer(serializers.Serializer):
+    rating = serializers.DecimalField(
+        max_digits=2,
+        decimal_places=1,
+        min_value=Decimal("1.0"),
+        max_value=Decimal("5.0"),
+        coerce_to_string=False,
+    )
+    comment = serializers.CharField(min_length=2, max_length=100, trim_whitespace=True)
 
 
 class ContactRequestSerializer(serializers.ModelSerializer):
@@ -563,6 +704,59 @@ class ContactRequestSerializer(serializers.ModelSerializer):
 class ContactResponseSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     message = serializers.CharField()
+
+
+class SupportConversationCreateSerializer(serializers.Serializer):
+    question = serializers.CharField(min_length=1, max_length=200, trim_whitespace=True)
+
+
+class SupportMessageCreateSerializer(serializers.Serializer):
+    text = serializers.CharField(min_length=1, max_length=1000, trim_whitespace=True)
+
+
+class SupportMessageSerializer(serializers.ModelSerializer):
+    senderId = serializers.IntegerField(source="sender_id", read_only=True)
+    senderName = serializers.SerializerMethodField()
+    senderRole = serializers.SerializerMethodField()
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+    isOwn = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SupportMessage
+        fields = ["id", "senderId", "senderName", "senderRole", "text", "createdAt", "isOwn"]
+
+    def get_senderName(self, obj):
+        return (obj.sender.get_full_name() or obj.sender.username).strip()
+
+    def get_senderRole(self, obj):
+        if obj.sender.is_superuser:
+            return "admin"
+        return getattr(getattr(obj.sender, "account_profile", None), "role", "traveler")
+
+    def get_isOwn(self, obj):
+        request = self.context.get("request")
+        return bool(request and request.user.is_authenticated and obj.sender_id == request.user.id)
+
+
+class SupportConversationSerializer(serializers.ModelSerializer):
+    userId = serializers.IntegerField(source="user_id", read_only=True)
+    userName = serializers.SerializerMethodField()
+    userEmail = serializers.EmailField(source="user.email", read_only=True)
+    assignedManagerId = serializers.IntegerField(source="assigned_manager_id", read_only=True, allow_null=True)
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+    updatedAt = serializers.DateTimeField(source="updated_at", read_only=True)
+    lastMessage = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SupportConversation
+        fields = ["id", "userId", "userName", "userEmail", "assignedManagerId", "createdAt", "updatedAt", "lastMessage"]
+
+    def get_userName(self, obj):
+        return (obj.user.get_full_name() or obj.user.username).strip()
+
+    def get_lastMessage(self, obj):
+        message = obj.messages.order_by("-created_at", "-id").first()
+        return SupportMessageSerializer(message, context=self.context).data if message else None
 
 
 class DestinationSerializer(serializers.ModelSerializer):
@@ -595,7 +789,8 @@ class AdminTourOverviewSerializer(serializers.Serializer):
     seasonKey = serializers.CharField()
     durationText = serializers.CharField()
     departureCity = serializers.CharField()
-    rating = serializers.FloatField()
+    rating = serializers.FloatField(allow_null=True)
+    reviewCount = serializers.IntegerField()
     popular = serializers.BooleanField()
     heroLabel = serializers.CharField()
     imageUrl = serializers.CharField(allow_blank=True)

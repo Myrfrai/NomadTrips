@@ -1,26 +1,35 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 
 import { API_BASE_URL } from './core/app.constants';
 import {
   AdminTourOverview,
+  AdminManagerPayload,
   AdminUserOverview,
   AppLanguage,
   Booking,
+  BookingApproval,
   BookingRequest,
   ContactRequest,
   ContactResponse,
   Destination,
+  ReviewWritePayload,
   SearchResponse,
+  SupportConversation,
+  SupportMessage,
   Tour,
+  TourReview,
   TourFilters,
-  TourWritePayload
+  TourReviewsResponse,
+  TourWritePayload,
+  UserProfile
 } from './core/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class ToursService {
   private readonly http = inject(HttpClient);
+  private popularToursCache: Tour[] | null = null;
 
   getTours(filters: TourFilters, language: AppLanguage): Observable<Tour[]> {
     let params = new HttpParams().set('language', language);
@@ -44,12 +53,34 @@ export class ToursService {
     return this.http.get<Tour[]>(`${API_BASE_URL}/tours`, { params });
   }
 
-  getPopularTours(): Observable<Tour[]> {
-    return this.http.get<Tour[]>(`${API_BASE_URL}/tours/popular`);
+  getPopularTours(forceRefresh = false): Observable<Tour[]> {
+    if (!forceRefresh && this.popularToursCache) {
+      return of(this.popularToursCache);
+    }
+
+    return this.http.get<Tour[]>(`${API_BASE_URL}/tours/popular`).pipe(
+      tap((tours) => this.popularToursCache = tours)
+    );
   }
 
   getTour(id: number): Observable<Tour> {
     return this.http.get<Tour>(`${API_BASE_URL}/tours/${id}`);
+  }
+
+  getTourReviews(id: number): Observable<TourReviewsResponse> {
+    return this.http.get<TourReviewsResponse>(`${API_BASE_URL}/tours/${id}/reviews`);
+  }
+
+  createReview(id: number, payload: ReviewWritePayload): Observable<TourReview> {
+    return this.http.post<TourReview>(`${API_BASE_URL}/tours/${id}/reviews`, payload).pipe(
+      tap(() => this.popularToursCache = null)
+    );
+  }
+
+  updateReview(id: number, payload: ReviewWritePayload): Observable<TourReview> {
+    return this.http.patch<TourReview>(`${API_BASE_URL}/reviews/${id}`, payload).pipe(
+      tap(() => this.popularToursCache = null)
+    );
   }
 
   getDestinations(): Observable<Destination[]> {
@@ -76,12 +107,44 @@ export class ToursService {
     return this.http.post<Booking>(`${API_BASE_URL}/bookings/${id}/cancel`, {});
   }
 
+  getBookingApprovals(): Observable<BookingApproval[]> {
+    return this.http.get<BookingApproval[]>(`${API_BASE_URL}/bookings/approval`);
+  }
+
+  approveBooking(id: number): Observable<BookingApproval> {
+    return this.http.post<BookingApproval>(`${API_BASE_URL}/bookings/${id}/approve`, {});
+  }
+
+  rejectBooking(id: number): Observable<BookingApproval> {
+    return this.http.post<BookingApproval>(`${API_BASE_URL}/bookings/${id}/reject`, {});
+  }
+
   createContactRequest(payload: ContactRequest): Observable<ContactResponse> {
     return this.http.post<ContactResponse>(`${API_BASE_URL}/contacts`, payload);
   }
 
+  getSupportConversations(): Observable<SupportConversation[]> {
+    return this.http.get<SupportConversation[]>(`${API_BASE_URL}/support/conversations`);
+  }
+
+  createSupportConversation(question: string): Observable<SupportConversation> {
+    return this.http.post<SupportConversation>(`${API_BASE_URL}/support/conversations`, { question });
+  }
+
+  getSupportMessages(conversationId: number): Observable<SupportMessage[]> {
+    return this.http.get<SupportMessage[]>(`${API_BASE_URL}/support/conversations/${conversationId}/messages`);
+  }
+
+  sendSupportMessage(conversationId: number, text: string): Observable<SupportMessage> {
+    return this.http.post<SupportMessage>(`${API_BASE_URL}/support/conversations/${conversationId}/messages`, { text });
+  }
+
   getAdminUsersOverview(): Observable<AdminUserOverview[]> {
     return this.http.get<AdminUserOverview[]>(`${API_BASE_URL}/admin/users-overview`);
+  }
+
+  createManager(payload: AdminManagerPayload): Observable<UserProfile> {
+    return this.http.post<UserProfile>(`${API_BASE_URL}/admin/managers`, payload);
   }
 
   getAdminToursOverview(): Observable<AdminTourOverview[]> {
