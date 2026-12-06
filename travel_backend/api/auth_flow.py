@@ -111,18 +111,31 @@ def _send_emailjs(*, subject, body, recipient, code, purpose):
         settings.EMAILJS_PRIVATE_KEY,
     )):
         raise RuntimeError("EmailJS service, template, public key, and private key are required")
+    reply_to = (
+        getattr(settings, "EMAILJS_REPLY_TO", "")
+        or settings.EMAIL_HOST_USER
+        or settings.BREVO_SENDER_EMAIL
+        or "no-reply@nomadtrips.kz"
+    )
+    template_params = {
+        "to_email": recipient,
+        "subject": subject,
+        "message": body,
+        "verification_code": code,
+        "purpose": purpose,
+        # These names match the current EmailJS template fields. Supplying
+        # them keeps From Name and Reply To populated for Gmail templates.
+        "name": settings.BREVO_SENDER_NAME or "NomadTrips",
+        "email": reply_to,
+        "from_name": settings.BREVO_SENDER_NAME or "NomadTrips",
+        "reply_to": reply_to,
+    }
     payload = json.dumps({
         "service_id": settings.EMAILJS_SERVICE_ID,
         "template_id": settings.EMAILJS_TEMPLATE_ID,
         "user_id": settings.EMAILJS_PUBLIC_KEY,
         "accessToken": settings.EMAILJS_PRIVATE_KEY,
-        "template_params": {
-            "to_email": recipient,
-            "subject": subject,
-            "message": body,
-            "verification_code": code,
-            "purpose": purpose,
-        },
+        "template_params": template_params,
     }).encode("utf-8")
     request = Request(
         "https://api.emailjs.com/api/v1.0/email/send",

@@ -146,6 +146,10 @@ class EmailAuthenticationTests(TestCase):
         EMAILJS_TEMPLATE_ID="template_test",
         EMAILJS_PUBLIC_KEY="public_test",
         EMAILJS_PRIVATE_KEY="private_test",
+        EMAILJS_REPLY_TO="",
+        EMAIL_HOST_USER="",
+        BREVO_SENDER_EMAIL="",
+        BREVO_SENDER_NAME="NomadTrips",
     )
     @patch("api.auth_flow.urlopen")
     def test_emailjs_provider_sends_template_params(self, urlopen_mock):
@@ -161,6 +165,8 @@ class EmailAuthenticationTests(TestCase):
         self.assertIn(b"template_test", request.data)
         self.assertIn(b"private_test", request.data)
         self.assertIn(b"248731", request.data)
+        self.assertIn(b"NomadTrips", request.data)
+        self.assertIn(b"no-reply@nomadtrips.kz", request.data)
 
 
 class AccountProfileTests(TestCase):
