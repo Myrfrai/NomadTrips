@@ -34,7 +34,8 @@ export interface Tour {
   duration: LocalizedText;
   departure: LocalizedText;
   price: number;
-  rating: number;
+  rating: number | null;
+  reviewCount: number;
   popular: boolean;
   heroLabel: LocalizedText | string;
   imageUrl: string;
@@ -106,6 +107,27 @@ export interface ContactResponse {
   message: string;
 }
 
+export interface SupportMessage {
+  id: number;
+  senderId: number;
+  senderName: string;
+  senderRole: UserProfile['role'];
+  text: string;
+  createdAt: string;
+  isOwn: boolean;
+}
+
+export interface SupportConversation {
+  id: number;
+  userId: number;
+  userName: string;
+  userEmail: string;
+  assignedManagerId: number | null;
+  createdAt: string;
+  updatedAt: string;
+  lastMessage: SupportMessage | null;
+}
+
 export interface UserProfile {
   id: number;
   name: string;
@@ -161,8 +183,6 @@ export interface TourWritePayload {
   duration_text: string;
   departure_city: string;
   price: number;
-  rating: number;
-  popular: boolean;
   hero_label: string;
   image_url: string;
   is_published: boolean;
@@ -218,9 +238,31 @@ export interface AdminTourOverview {
   seasonKey: string;
   durationText: string;
   departureCity: string;
-  rating: number;
+  rating: number | null;
+  reviewCount: number;
   popular: boolean;
   heroLabel: string;
   imageUrl: string;
   isPublished: boolean;
+}
+
+export interface TourReview {
+  id: number;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  authorName: string | null;
+  isOwn: boolean;
+}
+
+export interface TourReviewsResponse {
+  reviews: TourReview[];
+  canReview: boolean;
+  canEditReview: boolean;
+  hasReviewed: boolean;
+}
+
+export interface ReviewWritePayload {
+  rating: number;
+  comment: string;
 }

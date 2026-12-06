@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
-from api.models import Destination, Tour
+from api.models import Destination, Review, Tour
 from api.tour_content import DEMO_TOUR_TRANSLATIONS
 
 
@@ -18,8 +18,6 @@ TOURS = [
         "duration_text": "2 days / 1 night",
         "departure_city": "Almaty",
         "price": Decimal("42000.00"),
-        "rating": 4.9,
-        "popular": True,
         "hero_label": "Canyon Escape",
         "image_url": "/images/tours/charyn-canyon.jpg",
     },
@@ -33,8 +31,6 @@ TOURS = [
         "duration_text": "1 day",
         "departure_city": "Astana",
         "price": Decimal("28000.00"),
-        "rating": 4.7,
-        "popular": True,
         "hero_label": "Lake Weekend",
         "image_url": "/images/tours/burabay-lake.png",
     },
@@ -48,8 +44,6 @@ TOURS = [
         "duration_text": "3 days / 2 nights",
         "departure_city": "Aktau",
         "price": Decimal("88000.00"),
-        "rating": 5.0,
-        "popular": True,
         "hero_label": "Desert Drive",
         "image_url": "/images/tours/bozzhyra-valley.jpg",
     },
@@ -63,8 +57,6 @@ TOURS = [
         "duration_text": "2 days / 1 night",
         "departure_city": "Shymkent",
         "price": Decimal("51000.00"),
-        "rating": 4.8,
-        "popular": False,
         "hero_label": "Heritage Route",
         "image_url": "/images/tours/turkestan-yasawi.jpg",
     },
@@ -78,8 +70,6 @@ TOURS = [
         "duration_text": "2 days / 1 night",
         "departure_city": "Almaty",
         "price": Decimal("68000.00"),
-        "rating": 4.9,
-        "popular": True,
         "hero_label": "Alpine Lakes",
         "image_url": "/images/tours/kolsai-lakes.png",
     },
@@ -93,8 +83,6 @@ TOURS = [
         "duration_text": "2 days / 1 night",
         "departure_city": "Almaty",
         "price": Decimal("74000.00"),
-        "rating": 4.8,
-        "popular": True,
         "hero_label": "Singing Dunes",
         "image_url": "/images/tours/altyn-emel-singing-dunes.png",
     },
@@ -108,8 +96,6 @@ TOURS = [
         "duration_text": "2 days / 1 night",
         "departure_city": "Shymkent",
         "price": Decimal("59000.00"),
-        "rating": 4.8,
-        "popular": False,
         "hero_label": "Wild Mountain Trails",
         "image_url": "/images/tours/aksu-zhabagly-wildlife.png",
     },
@@ -123,8 +109,6 @@ TOURS = [
         "duration_text": "4 days / 3 nights",
         "departure_city": "Oskemen",
         "price": Decimal("128000.00"),
-        "rating": 5.0,
-        "popular": True,
         "hero_label": "Altai Escape",
         "image_url": "/images/tours/katon-karagay-altai.png",
     },
@@ -138,8 +122,6 @@ TOURS = [
         "duration_text": "2 days / 1 night",
         "departure_city": "Pavlodar",
         "price": Decimal("52000.00"),
-        "rating": 4.7,
-        "popular": False,
         "hero_label": "Granite Highlands",
         "image_url": "/images/tours/bayanaul-lakes-and-rocks.png",
     },
@@ -153,8 +135,6 @@ TOURS = [
         "duration_text": "3 days / 2 nights",
         "departure_city": "Taldykorgan",
         "price": Decimal("65000.00"),
-        "rating": 4.7,
-        "popular": False,
         "hero_label": "Blue Horizon",
         "image_url": "/images/tours/alakol-lakeside-retreat.png",
     },
@@ -168,8 +148,6 @@ TOURS = [
         "duration_text": "3 days / 2 nights",
         "departure_city": "Kyzylorda",
         "price": Decimal("105000.00"),
-        "rating": 4.8,
-        "popular": False,
         "hero_label": "Stories of the Aral",
         "image_url": "/images/tours/aral-sea-heritage.png",
     },
@@ -183,12 +161,25 @@ TOURS = [
         "duration_text": "1 day",
         "departure_city": "Astana",
         "price": Decimal("38000.00"),
-        "rating": 4.8,
-        "popular": True,
         "hero_label": "Flamingo Country",
         "image_url": "/images/tours/korgalzhyn-flamingo-wetlands.png",
     },
 ]
+
+ANONYMOUS_REVIEWS = {
+    "charyn-canyon-classic": [(5, "Невероятные виды каньона."), (4.5, "Отличный маршрут и гид."), (5, "Хочу вернуться снова.")],
+    "burabay-lakes-weekend": [(5, "Очень красивое озеро."), (4.5, "Спокойный и приятный отдых."), (4.5, "Природа просто чудесная.")],
+    "bozzhyra-expedition": [(5, "Пейзажи как на другой планете."), (5, "Лучший тур в Мангистау."), (4.5, "Впечатлений хватит надолго.")],
+    "turkestan-heritage-route": [(4, "Интересная история города."), (4.5, "Красивый мавзолей."), (3.5, "Хотелось бы больше времени.")],
+    "kolsai-kaindy-lakes": [(4.5, "Озёра невероятного цвета."), (5, "Организация была отличной."), (4.5, "Очень красивый горный маршрут.")],
+    "altyn-emel-singing-dunes": [(5, "Поющие дюны впечатляют."), (4.5, "Уникальная природа Казахстана."), (5, "Прекрасный день в степи.")],
+    "aksu-zhabagly-wildlife": [(4, "Увидели много птиц."), (4, "Приятная прогулка на природе."), (4.5, "Гид хорошо знает местность.")],
+    "katon-karagay-altai": [(3, "Красиво, но дорога долгая."), (4, "Свежий воздух и горы."), (3.5, "Хотелось бы больше остановок.")],
+    "bayanaul-lakes-and-rocks": [(4, "Хороший маршрут для выходных."), (2.5, "Ожидал больше времени у озера."), (4, "Красивые скалы и вода.")],
+    "alakol-lakeside-retreat": [(4.5, "Чистый воздух и красивый берег."), (3.5, "Отличное место для отдыха."), (4, "Понравились прогулки у воды.")],
+    "aral-sea-heritage": [(4, "Очень сильное впечатление."), (3, "Мало времени на локациях."), (3.5, "Интересный край и история.")],
+    "korgalzhyn-flamingo-wetlands": [(5, "Увидели фламинго вблизи."), (2.5, "Птиц было меньше, чем ожидал."), (4, "Тихое и красивое место.")],
+}
 
 IMAGE_SLUGS_TO_SYNC = {
     "burabay-lakes-weekend",
@@ -234,6 +225,14 @@ class Command(BaseCommand):
                 tour.image_url = item["image_url"]
                 tour.save(update_fields=["image_url"])
                 updated_image_count += 1
+
+        for slug, reviews in ANONYMOUS_REVIEWS.items():
+            tour = Tour.objects.get(slug=slug)
+            for index, (rating, comment) in enumerate(reviews, start=1):
+                Review.objects.get_or_create(
+                    source_key=f"demo:{slug}:{index}",
+                    defaults={"tour": tour, "rating": rating, "comment": comment},
+                )
 
         self.stdout.write(
             self.style.SUCCESS(

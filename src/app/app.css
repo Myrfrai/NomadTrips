@@ -19,9 +19,10 @@
 }
 .main-nav a:hover, .auth-link:hover { color: var(--color-primary); background: var(--color-surface-muted); }
 .main-nav a.active-link, .auth-link.active-link { color: var(--color-primary); background: #e9f1eb; }
-.toolbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.toolbar-actions { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .language-switch { display: grid; gap: 3px; color: var(--color-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
 .lang-select { min-width: 112px; min-height: 38px; padding: 6px 10px; color: var(--color-ink); background: #fff; border: 1px solid var(--color-line); border-radius: 10px; }
+.toolbar-actions .auth-link { display: inline-flex; min-height: 38px; box-sizing: border-box; align-items: center; justify-content: center; }
 .ghost-btn { min-height: 38px; padding: 7px 12px; color: var(--color-ink); background: transparent; border: 1px solid var(--color-line); border-radius: 10px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
 .ghost-btn:hover { background: var(--color-surface-muted); }
 .content-wrap { width: min(1240px, 100%); margin: 0 auto; padding: 34px clamp(18px, 4vw, 48px) 60px; }

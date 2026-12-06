@@ -14,9 +14,14 @@ import {
   ContactRequest,
   ContactResponse,
   Destination,
+  ReviewWritePayload,
   SearchResponse,
+  SupportConversation,
+  SupportMessage,
   Tour,
+  TourReview,
   TourFilters,
+  TourReviewsResponse,
   TourWritePayload,
   UserProfile
 } from './core/api.models';
@@ -62,6 +67,22 @@ export class ToursService {
     return this.http.get<Tour>(`${API_BASE_URL}/tours/${id}`);
   }
 
+  getTourReviews(id: number): Observable<TourReviewsResponse> {
+    return this.http.get<TourReviewsResponse>(`${API_BASE_URL}/tours/${id}/reviews`);
+  }
+
+  createReview(id: number, payload: ReviewWritePayload): Observable<TourReview> {
+    return this.http.post<TourReview>(`${API_BASE_URL}/tours/${id}/reviews`, payload).pipe(
+      tap(() => this.popularToursCache = null)
+    );
+  }
+
+  updateReview(id: number, payload: ReviewWritePayload): Observable<TourReview> {
+    return this.http.patch<TourReview>(`${API_BASE_URL}/reviews/${id}`, payload).pipe(
+      tap(() => this.popularToursCache = null)
+    );
+  }
+
   getDestinations(): Observable<Destination[]> {
     return this.http.get<Destination[]>(`${API_BASE_URL}/destinations`);
   }
@@ -100,6 +121,22 @@ export class ToursService {
 
   createContactRequest(payload: ContactRequest): Observable<ContactResponse> {
     return this.http.post<ContactResponse>(`${API_BASE_URL}/contacts`, payload);
+  }
+
+  getSupportConversations(): Observable<SupportConversation[]> {
+    return this.http.get<SupportConversation[]>(`${API_BASE_URL}/support/conversations`);
+  }
+
+  createSupportConversation(question: string): Observable<SupportConversation> {
+    return this.http.post<SupportConversation>(`${API_BASE_URL}/support/conversations`, { question });
+  }
+
+  getSupportMessages(conversationId: number): Observable<SupportMessage[]> {
+    return this.http.get<SupportMessage[]>(`${API_BASE_URL}/support/conversations/${conversationId}/messages`);
+  }
+
+  sendSupportMessage(conversationId: number, text: string): Observable<SupportMessage> {
+    return this.http.post<SupportMessage>(`${API_BASE_URL}/support/conversations/${conversationId}/messages`, { text });
   }
 
   getAdminUsersOverview(): Observable<AdminUserOverview[]> {

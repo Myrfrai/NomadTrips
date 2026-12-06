@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 
 import { AuthService } from '../auth.service';
@@ -29,8 +30,6 @@ interface TourFormModel {
   region_key: string;
   season_key: string;
   price: number;
-  rating: number;
-  popular: boolean;
   image_url: string;
   is_published: boolean;
 }
@@ -54,8 +53,6 @@ const createTourForm = (): TourFormModel => ({
   region_key: '',
   season_key: '',
   price: 0,
-  rating: 4.8,
-  popular: false,
   image_url: '',
   is_published: true
 });
@@ -63,7 +60,7 @@ const createTourForm = (): TourFormModel => ({
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css'
 })
@@ -71,11 +68,21 @@ export class ProfileComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   private readonly toursService = inject(ToursService);
+  private readonly adminTourPageSize = 3;
 
   readonly bookings = signal<Booking[]>([]);
   readonly approvalBookings = signal<BookingApproval[]>([]);
   readonly adminUsers = signal<AdminUserOverview[]>([]);
   readonly adminTours = signal<AdminTourOverview[]>([]);
+  readonly adminTourPage = signal(0);
+  readonly adminTourPageCount = computed(() => Math.ceil(this.adminTours().length / this.adminTourPageSize));
+  readonly adminTourPageIndexes = computed(() =>
+    Array.from({ length: this.adminTourPageCount() }, (_, index) => index)
+  );
+  readonly visibleAdminTours = computed(() => {
+    const start = this.adminTourPage() * this.adminTourPageSize;
+    return this.adminTours().slice(start, start + this.adminTourPageSize);
+  });
   readonly destinations = signal<Destination[]>([]);
   readonly loading = signal(false);
   readonly savingTour = signal(false);
@@ -158,6 +165,9 @@ export class ProfileComponent implements OnInit {
         this.adminTours.set(
           'adminTours' in response ? (response.adminTours as AdminTourOverview[]) : []
         );
+        this.adminTourPage.set(
+          Math.min(this.adminTourPage(), Math.max(this.adminTourPageCount() - 1, 0))
+        );
         this.approvalBookings.set(
           'approvalBookings' in response ? (response.approvalBookings as BookingApproval[]) : []
         );
@@ -173,6 +183,38 @@ export class ProfileComponent implements OnInit {
         this.loading.set(false);
       }
     });
+  }
+
+  selectAdminTourPage(page: number): void {
+    if (page >= 0 && page < this.adminTourPageCount()) this.adminTourPage.set(page);
+  }
+
+  previousAdminTourPage(): void {
+    const count = this.adminTourPageCount();
+    if (count > 1) this.adminTourPage.update((page) => (page - 1 + count) % count);
+  }
+
+  nextAdminTourPage(): void {
+    const count = this.adminTourPageCount();
+    if (count > 1) this.adminTourPage.update((page) => (page + 1) % count);
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onAdminTourCarouselKeydown(event: KeyboardEvent): void {
+    if (!this.isAdmin() || this.adminTourPageCount() < 2 || event.altKey || event.ctrlKey || event.metaKey) return;
+
+    const target = event.target;
+    if (target instanceof HTMLElement && (
+      target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)
+    )) return;
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.previousAdminTourPage();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.nextAdminTourPage();
+    }
   }
 
   createManager(): void {
@@ -309,8 +351,6 @@ export class ProfileComponent implements OnInit {
       duration_text: normalizedTranslations.duration.en,
       departure_city: normalizedTranslations.departure.en,
       price: Number(this.tourForm.price),
-      rating: Number(this.tourForm.rating),
-      popular: this.tourForm.popular,
       hero_label: normalizedTranslations.heroLabel.en,
       image_url: this.tourForm.image_url.trim(),
       is_published: this.tourForm.is_published
@@ -356,8 +396,6 @@ export class ProfileComponent implements OnInit {
       region_key: tour.regionKey,
       season_key: tour.seasonKey,
       price: tour.price,
-      rating: tour.rating,
-      popular: tour.popular,
       image_url: tour.imageUrl,
       is_published: tour.isPublished
     };

@@ -1,65 +1,124 @@
-<section class="contacts-layout">
-  <article class="contacts-info section-card">
-    <h1 class="section-title">{{ i18n.t('contacts.title') }}</h1>
-    <p class="section-text">{{ i18n.t('contacts.subtitle') }}</p>
+<section class="support-page">
+  <header class="support-heading section-card">
+    <h1 class="section-title">{{ i18n.t('support.title') }}</h1>
+    <p class="section-text">{{ i18n.t('support.subtitle') }}</p>
+  </header>
 
-    <div class="contact-points">
-      <p><strong>{{ i18n.t('footer.phone') }}:</strong> +7 (700) 123-45-67</p>
-      <p><strong>{{ i18n.t('footer.email') }}:</strong> hello@nomadtrips.kz</p>
-      <p><strong>{{ i18n.t('footer.address') }}:</strong> {{ i18n.t('footer.addressValue') }}</p>
-    </div>
-  </article>
-
-  <form class="contacts-form section-card field-grid" (ngSubmit)="submitContactRequest()">
-    @if (success()) {
-      <p class="status-message">{{ i18n.t('contacts.success') }}</p>
-    }
-
+  @if (!auth.isAuthenticated()) {
+    <section class="support-login section-card">
+      <p class="section-text">{{ i18n.t('support.loginPrompt') }}</p>
+      <a class="primary-btn" [routerLink]="['/login']">{{ i18n.t('nav.login') }}</a>
+    </section>
+  } @else {
     @if (error()) {
       <p class="error-message">{{ error() }}</p>
     }
 
-    <label>
-      {{ i18n.t('contacts.name') }}
-      <input
-        type="text"
-        name="name"
-        [(ngModel)]="name"
-        required
-        minlength="2"
-        maxlength="60"
-        pattern="[A-Za-zА-Яа-яЁёҚқҒғҮүҰұӨөІіӘә\s-]+"
-      />
-    </label>
+    @if (!isSupportAgent() && !conversations().length && !loading()) {
+      <form class="support-new section-card field-grid" (ngSubmit)="createConversation()">
+        <label>
+          {{ i18n.t('support.question') }}
+          <textarea
+            name="question"
+            [(ngModel)]="question"
+            [placeholder]="i18n.t('support.questionPlaceholder')"
+            rows="3"
+            maxlength="200"
+            required
+          ></textarea>
+        </label>
+        <div class="support-form-footer">
+          <span class="support-counter">{{ question.length }}/200</span>
+          <button class="primary-btn" type="submit" [disabled]="sending() || !question.trim()">
+            {{ sending() ? i18n.t('support.sending') : i18n.t('support.startChat') }}
+          </button>
+        </div>
+      </form>
+    }
 
-    <label>
-      {{ i18n.t('contacts.email') }}
-      <input type="email" name="email" [(ngModel)]="email" required />
-    </label>
+    <div class="support-layout">
+      <aside class="support-conversations section-card">
+        <h2>{{ i18n.t('support.chats') }}</h2>
+        @if (loading() && !conversations().length) {
+          <p class="section-text">{{ i18n.t('support.loading') }}</p>
+        } @else if (conversations().length) {
+          <div class="support-conversation-list">
+            @for (conversation of conversations(); track conversation.id) {
+              <button
+                class="support-conversation"
+                [class.active]="selectedConversationId() === conversation.id"
+                type="button"
+                (click)="selectConversation(conversation)"
+              >
+                <span class="support-conversation-head">
+                  <strong>{{ isSupportAgent() ? conversation.userName : i18n.t('support.chatWithManager') }}</strong>
+                  <time>{{ conversation.updatedAt | date:'short' }}</time>
+                </span>
+                @if (isSupportAgent()) {
+                  <span class="support-conversation-email">{{ conversation.userEmail }}</span>
+                }
+                <span class="support-preview">{{ conversation.lastMessage?.text || i18n.t('support.noMessages') }}</span>
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="section-text">{{ isSupportAgent() ? i18n.t('support.noChatsForManager') : i18n.t('support.noChatsForUser') }}</p>
+        }
+      </aside>
 
-    <label>
-      {{ i18n.t('contacts.topic') }}
-      <select name="topic" [(ngModel)]="topic">
-        <option value="general">{{ i18n.t('contacts.topic.general') }}</option>
-        <option value="booking">{{ i18n.t('contacts.topic.booking') }}</option>
-        <option value="partnership">{{ i18n.t('contacts.topic.partnership') }}</option>
-      </select>
-    </label>
+      <section class="support-chat section-card">
+        @if (selectedConversation()) {
+          <header class="support-chat-header">
+            <div>
+              <h2>{{ isSupportAgent() ? selectedConversation()!.userName : i18n.t('support.chatWithManager') }}</h2>
+              @if (isSupportAgent()) {
+                <p>{{ selectedConversation()!.userEmail }}</p>
+              }
+            </div>
+            <span class="support-live-status"><span></span>{{ i18n.t('support.updating') }}</span>
+          </header>
 
-    <label>
-      {{ i18n.t('contacts.message') }}
-      <textarea
-        rows="6"
-        name="message"
-        [(ngModel)]="message"
-        required
-        minlength="10"
-        maxlength="300"
-      ></textarea>
-    </label>
+          <div class="support-messages" aria-live="polite">
+            @if (loadingMessages() && !messages().length) {
+              <p class="section-text">{{ i18n.t('support.loading') }}</p>
+            }
+            @for (message of messages(); track message.id) {
+              <article class="support-message" [class.own]="message.isOwn">
+                <div class="support-message-meta">
+                  <strong>{{ message.isOwn ? i18n.t('support.you') : message.senderName }}</strong>
+                  <time>{{ message.createdAt | date:'short' }}</time>
+                </div>
+                <p>{{ message.text }}</p>
+              </article>
+            }
+          </div>
 
-    <button class="primary-btn" type="submit" [disabled]="loading()">
-      {{ loading() ? i18n.t('contacts.loading') : i18n.t('contacts.submit') }}
-    </button>
-  </form>
+          <form class="support-reply field-grid" (ngSubmit)="sendMessage()">
+            <label>
+              {{ i18n.t('support.message') }}
+              <textarea
+                name="reply"
+                [(ngModel)]="reply"
+                [placeholder]="i18n.t('support.messagePlaceholder')"
+                rows="3"
+                maxlength="1000"
+                required
+              ></textarea>
+            </label>
+            <div class="support-form-footer">
+              <span class="support-counter">{{ reply.length }}/1000</span>
+              <button class="primary-btn" type="submit" [disabled]="sending() || !reply.trim()">
+                {{ sending() ? i18n.t('support.sending') : i18n.t('support.send') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="support-empty-chat">
+            <span class="support-empty-icon" aria-hidden="true">✉</span>
+            <p class="section-text">{{ isSupportAgent() ? i18n.t('support.selectChat') : i18n.t('support.startByQuestion') }}</p>
+          </div>
+        }
+      </section>
+    </div>
+  }
 </section>

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Booking, ContactRequest, Destination, Review, Tour
+from .models import Booking, ContactRequest, Destination, Review, SupportConversation, SupportMessage, Tour
 
 
 @admin.register(Destination)
@@ -11,8 +11,8 @@ class DestinationAdmin(admin.ModelAdmin):
 
 @admin.register(Tour)
 class TourAdmin(admin.ModelAdmin):
-	list_display = ("id", "title", "slug", "owner", "price", "popular", "is_published")
-	list_filter = ("popular", "is_published", "region_key", "season_key")
+	list_display = ("id", "title", "slug", "owner", "price", "is_published")
+	list_filter = ("is_published", "region_key", "season_key")
 	search_fields = ("title", "slug", "owner__email", "owner__username")
 
 
@@ -35,3 +35,15 @@ class ReviewAdmin(admin.ModelAdmin):
 	list_display = ("id", "tour", "user", "rating", "created_at")
 	list_filter = ("rating",)
 	search_fields = ("tour__title", "user__email", "user__username")
+
+
+@admin.register(SupportConversation)
+class SupportConversationAdmin(admin.ModelAdmin):
+	list_display = ("id", "user", "assigned_manager", "created_at", "updated_at")
+	search_fields = ("user__email", "user__username", "assigned_manager__email")
+
+
+@admin.register(SupportMessage)
+class SupportMessageAdmin(admin.ModelAdmin):
+	list_display = ("id", "conversation", "sender", "created_at")
+	search_fields = ("text", "sender__email", "sender__username")

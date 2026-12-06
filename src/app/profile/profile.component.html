@@ -167,11 +167,6 @@
             </label>
 
             <label>
-              {{ i18n.t('admin.rating') }}
-              <input type="number" min="0" max="5" step="0.1" name="rating" [(ngModel)]="tourForm.rating" required />
-            </label>
-
-            <label>
               {{ i18n.t('admin.imageUrl') }}
               <input
                 type="text"
@@ -216,11 +211,6 @@
             </div>
 
             <label class="checkbox-field">
-              <input type="checkbox" name="popular" [(ngModel)]="tourForm.popular" />
-              {{ i18n.t('admin.popular') }}
-            </label>
-
-            <label class="checkbox-field">
               <input type="checkbox" name="is_published" [(ngModel)]="tourForm.is_published" />
               {{ i18n.t('admin.published') }}
             </label>
@@ -243,9 +233,21 @@
         </section>
 
         <section class="section-card admin-section">
-          <h2>{{ i18n.t('admin.currentTours') }}</h2>
-          <div class="booking-list">
-            @for (tour of adminTours(); track tour.id) {
+          <div class="admin-tour-head">
+            <h2>{{ i18n.t('admin.currentTours') }}</h2>
+            @if (adminTourPageCount() > 1) {
+              <div class="admin-tour-arrows">
+                <button class="admin-tour-arrow" type="button" [attr.aria-label]="i18n.t('admin.toursPrevious')" (click)="previousAdminTourPage()">
+                  <span aria-hidden="true">←</span>
+                </button>
+                <button class="admin-tour-arrow" type="button" [attr.aria-label]="i18n.t('admin.toursNext')" (click)="nextAdminTourPage()">
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            }
+          </div>
+          <div class="admin-tour-grid">
+            @for (tour of visibleAdminTours(); track tour.id) {
               <article class="booking-card section-card compact-card">
                 <div class="booking-top">
                   <div>
@@ -280,6 +282,20 @@
               </article>
             }
           </div>
+          @if (adminTourPageCount() > 1) {
+            <nav class="admin-tour-pagination" [attr.aria-label]="i18n.t('admin.toursNavigation')">
+              @for (pageIndex of adminTourPageIndexes(); track pageIndex) {
+                <button
+                  class="admin-tour-dot"
+                  [class.active]="adminTourPage() === pageIndex"
+                  [attr.aria-label]="i18n.t('admin.toursPage') + ' ' + (pageIndex + 1)"
+                  [attr.aria-current]="adminTourPage() === pageIndex ? 'page' : null"
+                  type="button"
+                  (click)="selectAdminTourPage(pageIndex)"
+                ></button>
+              }
+            </nav>
+          }
         </section>
 
         <section class="section-card admin-section">
@@ -316,6 +332,10 @@
                   <span>{{ i18n.t('profile.createdAt') }}: {{ i18n.formatDate(booking.createdAt) }}</span>
                   <span>{{ i18n.t('booking.travelers') }}: {{ booking.travelers }}</span>
                 </div>
+
+                <a class="booking-tour-link" [routerLink]="['/tour', booking.tourId]">
+                  {{ i18n.t('profile.openTourAndReview') }}
+                </a>
 
                 @if (booking.status === 'pending' || booking.status === 'confirmed') {
                   <button
